@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>sa-mixed-toolkit</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+
+  <body>
+    <div id="app">
+      <div id="left-menu-root"></div>
+      <main id="content" class="content" hidden>
+        <h1 class="content__title">修改</h1>
+        <p class="content__body">请选择一个存档进行修改：</p>
+        <section id="saves-root" class="saves" aria-live="polite"></section>
+      </main>
+    </div>
+  </body>
+</html>
