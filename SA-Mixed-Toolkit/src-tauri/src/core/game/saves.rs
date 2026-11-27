@@ -68,3 +68,8 @@ pub fn get_saves_name() -> Vec<String> {
     saves.sort_by_key(|(slot, _)| *slot);
     saves.into_iter().map(|(_, title)| title).collect()
 }
+
+pub fn get_save_path(id: &i8) -> String {
+    let gtasa_dir = env::gtasa_user_files();
+    format!("{}\\GTASAsf{}.b", gtasa_dir.unwrap_or_default().display(), id + 1)
+}

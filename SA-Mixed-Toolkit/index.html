@@ -12,10 +12,60 @@
     <div id="app">
       <div id="left-menu-root"></div>
       <main id="content" class="content" hidden>
-        <h1 class="content__title">修改</h1>
+        <div class="content__header">
+          <h1 class="content__title">修改</h1>
+          <button
+            type="button"
+            id="saves-refresh"
+            class="content__refresh"
+            aria-label="刷新存档列表"
+          >
+            <span class="content__refresh-icon" aria-hidden="true">↻</span>
+            刷新
+          </button>
+        </div>
         <p class="content__body">请选择一个存档进行修改：</p>
         <section id="saves-root" class="saves" aria-live="polite"></section>
+        <p
+          id="save-backend-error"
+          class="saves__status saves__status--error saves__backend-error"
+          role="alert"
+          hidden
+        ></p>
       </main>
+
+      <section id="editor" class="editor" hidden aria-label="修改存档名">
+        <button
+          type="button"
+          id="editor-back"
+          class="editor__back"
+          aria-label="返回存档选择"
+        >
+          &lt;
+        </button>
+        <div class="editor__fields">
+          <div class="editor__field">
+            <label class="editor__label" for="save-name-input">存档标题</label>
+            <input
+              id="save-name-input"
+              class="editor__input"
+              type="text"
+              aria-label="存档标题"
+              autocomplete="off"
+            />
+          </div>
+          <div class="editor__field">
+            <label class="editor__label" for="save-version-input">存档版本</label>
+            <input
+              id="save-version-input"
+              class="editor__input"
+              type="text"
+              aria-label="存档版本"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+      </section>
     </div>
   </body>
 </html>

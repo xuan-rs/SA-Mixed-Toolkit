@@ -1,0 +1,130 @@
+/* 基础布局、内容区与通用控件 */
+:root {
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: #1f2937;
+  background-color: #f8f9fc;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: radial-gradient(
+      900px 520px at 100% 0%,
+      rgba(108, 140, 255, 0.06),
+      transparent 70%
+    ),
+    #f8f9fc;
+}
+
+#app {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+#left-menu-root {
+  height: 100%;
+  flex: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 内容区 */
+.content {
+  --content-padding-x: 56px;
+
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 48px var(--content-padding-x);
+  overflow: auto;
+}
+
+.content.is-entering {
+  animation: content-enter 0.28s ease both;
+}
+
+.content__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.content__title {
+  margin: 0;
+  color: #1f2937;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.content__refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #e7eaf1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, transform 0.18s ease;
+}
+
+.content__refresh:hover:not(:disabled) {
+  border-color: #c9d4ff;
+  background: #f6f8ff;
+  color: #3b5bdb;
+}
+
+.content__refresh:focus-visible {
+  outline: 2px solid #8fa6ff;
+  outline-offset: 2px;
+}
+
+.content__refresh:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.content__refresh:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.content__refresh-icon {
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.content__refresh.is-refreshing .content__refresh-icon {
+  animation: refresh-spin 0.7s linear infinite;
+}
+
+.content__body {
+  margin: 0;
+  color: #7c8798;
+  line-height: 1.7;
+}

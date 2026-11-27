@@ -1,4 +1,5 @@
 import { loadSaves } from "./saves";
+import { closeEditor } from "./editor";
 
 export function setupLeftMenu(): void {
   const sidebar = document.querySelector<HTMLElement>(".sidebar");
@@ -195,9 +196,9 @@ function setupNavigation(sidebar: HTMLElement): void {
       folderEntry,
       () => {
         folderButton.classList.remove("is-active");
-        fileButton?.classList.add("is-active");
-        // 与“修改”同一时刻激活，左侧竖线动画保持同步
-        backButton?.classList.add("is-active");
+        // 进入存档目录时两项竖线同步出现，文字仍保持黑色
+        fileButton?.classList.add("has-indicator");
+        backButton?.classList.add("has-indicator");
       },
       () => {
         animateIn(backEntry);
@@ -206,13 +207,17 @@ function setupNavigation(sidebar: HTMLElement): void {
   });
 
   fileButton?.addEventListener("click", () => {
-    if (!content || !content.hidden) {
+    if (!content) {
       return;
     }
 
-    content.hidden = false;
-    content.classList.add("is-entering");
-    window.setTimeout(() => content.classList.remove("is-entering"), 320);
+    if (content.hidden) {
+      content.hidden = false;
+      content.classList.add("is-entering");
+      window.setTimeout(() => content.classList.remove("is-entering"), 320);
+      fileButton?.classList.add("is-active");
+    }
+
     void loadSaves();
   });
 
@@ -222,8 +227,10 @@ function setupNavigation(sidebar: HTMLElement): void {
       rootEntry,
       () => {
         fileButton?.classList.remove("is-active");
+        fileButton?.classList.remove("has-indicator");
         folderButton?.classList.add("is-active");
-        backButton?.classList.remove("is-active");
+        backButton?.classList.remove("has-indicator");
+        closeEditor();
       },
       undefined,
       () => {

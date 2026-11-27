@@ -1,0 +1,97 @@
+/* 动画定义与减少动态偏好 */
+@keyframes refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes error-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes error-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(32px) scale(0.92);
+  }
+}
+
+@keyframes indicator-grow {
+  from {
+    height: 0;
+  }
+  to {
+    height: 20px;
+  }
+}
+
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sidebar-ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__item,
+  .sidebar__item::before,
+  .sidebar__item::after,
+  .sidebar__chevron,
+  .sidebar__entry.is-leaving,
+  .sidebar__entry.is-entering,
+  .sidebar__entry.is-entering .sidebar__item.is-active::before,
+  .content.is-entering,
+  .editor.is-entering,
+  .editor__back,
+  .editor__input,
+  .saves__button,
+  .content__refresh,
+  .content__refresh.is-refreshing .content__refresh-icon {
+    transition: none;
+    animation: none;
+  }
+
+  .saves__backend-error.is-visible,
+  .saves__backend-error.is-leaving {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

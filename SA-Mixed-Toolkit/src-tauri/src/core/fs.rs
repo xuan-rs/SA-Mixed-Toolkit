@@ -10,3 +10,7 @@ pub fn list_files(path: &Path) -> io::Result<Vec<String>> {
         .collect();
     Ok(files)
 }
+
+pub fn path_is_exists(path: &str) -> bool {
+    Path::new(path).exists()
+}

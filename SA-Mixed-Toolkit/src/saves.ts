@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { EDITOR_CLOSED_EVENT, showEditor } from "./editor";
 
 type SavesStatus = "loading" | "ready" | "error";
 
@@ -17,6 +18,110 @@ const state: SavesState = {
 };
 
 let requestId = 0;
+let errorHideTimer: number | undefined;
+let errorFadeTimer: number | undefined;
+let errorExitCleanup: (() => void) | undefined;
+
+const ERROR_VISIBLE_MS = 4000;
+const ERROR_EXIT_MS = 420;
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let hoverSpin: Animation | undefined;
+let hoverExit: Animation | undefined;
+
+export function setupSaves(): void {
+  const refreshButton = document.querySelector<HTMLButtonElement>("#saves-refresh");
+
+  refreshButton?.addEventListener("pointerenter", () => startHoverSpin(refreshButton));
+  refreshButton?.addEventListener("pointerleave", () => endHoverSpin(refreshButton));
+  refreshButton?.addEventListener("click", () => void loadSaves());
+
+  document.addEventListener(EDITOR_CLOSED_EVENT, () => void loadSaves());
+}
+
+function refreshIcon(button: HTMLButtonElement): HTMLElement | null {
+  return button.querySelector<HTMLElement>(".content__refresh-icon");
+}
+
+function currentRotation(element: HTMLElement): number {
+  const transform = window.getComputedStyle(element).transform;
+  const values = transform.match(/matrix\(([^)]+)\)/)?.[1].split(",").map(Number);
+  if (!values || values.length < 2) {
+    return 0;
+  }
+
+  const angle = (Math.atan2(values[1], values[0]) * 180) / Math.PI;
+  return angle < 0 ? angle + 360 : angle;
+}
+
+function cancelHoverSpin(): void {
+  hoverExit?.cancel();
+  hoverSpin?.cancel();
+  hoverExit = undefined;
+  hoverSpin = undefined;
+}
+
+function startHoverSpin(button: HTMLButtonElement): void {
+  const icon = refreshIcon(button);
+  if (!icon || reducedMotion.matches || button.disabled || button.classList.contains("is-refreshing")) {
+    return;
+  }
+
+  const angle = currentRotation(icon);
+  hoverExit?.cancel();
+  hoverExit = undefined;
+  if (hoverSpin) {
+    return;
+  }
+
+  hoverSpin = icon.animate(
+    [
+      { transform: `rotate(${angle}deg) scale(1)` },
+      { transform: `rotate(${angle + 180}deg) scale(1.12)`, offset: 0.5 },
+      { transform: `rotate(${angle + 360}deg) scale(1)` },
+    ],
+    { duration: 600, iterations: 1, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" },
+  );
+}
+
+function endHoverSpin(button: HTMLButtonElement): void {
+  const icon = refreshIcon(button);
+  if (!icon || !hoverSpin) {
+    return;
+  }
+
+  const angle = currentRotation(icon);
+  const target = Math.floor(angle / 360) * 360 + 360;
+  hoverSpin.cancel();
+  hoverSpin = undefined;
+
+  hoverExit = icon.animate(
+    [
+      { transform: `rotate(${angle}deg) scale(1)` },
+      { transform: `rotate(${angle + 180}deg) scale(1.12)`, offset: 0.5 },
+      { transform: `rotate(${target}deg) scale(1)` },
+    ],
+    { duration: 400, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" },
+  );
+  hoverExit.onfinish = () => {
+    hoverExit?.cancel();
+    hoverExit = undefined;
+  };
+}
+
+function setRefreshing(button: HTMLButtonElement | null, refreshing: boolean): void {
+  if (refreshing) {
+    cancelHoverSpin();
+  }
+
+  button?.classList.toggle("is-refreshing", refreshing);
+  if (button) {
+    button.disabled = refreshing;
+    if (!refreshing && button.matches(":hover")) {
+      startHoverSpin(button);
+    }
+  }
+}
 
 export async function loadSaves(): Promise<void> {
   const root = document.querySelector<HTMLElement>("#saves-root");
@@ -24,10 +129,13 @@ export async function loadSaves(): Promise<void> {
     return;
   }
 
+  const refreshButton = document.querySelector<HTMLButtonElement>("#saves-refresh");
   const currentRequest = ++requestId;
   state.status = "loading";
   state.error = "";
+  setBackendError(null);
   render(root);
+  setRefreshing(refreshButton, true);
 
   try {
     const names = await invoke<string[]>("get_saves_name");
@@ -50,6 +158,10 @@ export async function loadSaves(): Promise<void> {
     const detail = error instanceof Error ? error.message : String(error);
     const hint = "__TAURI_INTERNALS__" in window ? "" : "（当前不在 Tauri 环境中）";
     state.error = `${detail}${hint}`;
+  } finally {
+    if (currentRequest === requestId) {
+      setRefreshing(refreshButton, false);
+    }
   }
 
   render(root);
@@ -78,9 +190,9 @@ function render(root: HTMLElement): void {
   const list = document.createElement("ul");
   list.className = "saves__list";
 
-  for (const name of state.names) {
-    list.append(createSaveItem(name, list));
-  }
+  state.names.forEach((name, index) => {
+    list.append(createSaveItem(name, index, list));
+  });
 
   root.append(list);
 }
@@ -92,7 +204,11 @@ function createStatus(text: string): HTMLParagraphElement {
   return status;
 }
 
-function createSaveItem(name: string, list: HTMLUListElement): HTMLLIElement {
+function createSaveItem(
+  name: string,
+  saveId: number,
+  list: HTMLUListElement,
+): HTMLLIElement {
   const item = document.createElement("li");
   item.className = "saves__item";
 
@@ -108,7 +224,10 @@ function createSaveItem(name: string, list: HTMLUListElement): HTMLLIElement {
   label.textContent = name;
 
   button.append(label);
-  button.addEventListener("click", () => select(name, list));
+  button.addEventListener("click", () => {
+    select(name, list);
+    void openSave(saveId);
+  });
 
   item.append(button);
   return item;
@@ -121,5 +240,82 @@ function select(name: string, list: HTMLUListElement): void {
     const isSelected = button.dataset.save === name;
     button.classList.toggle("is-selected", isSelected);
     button.setAttribute("aria-pressed", String(isSelected));
+  }
+}
+
+function cancelErrorTimers(): void {
+  window.clearTimeout(errorHideTimer);
+  window.clearTimeout(errorFadeTimer);
+  errorExitCleanup?.();
+  errorExitCleanup = undefined;
+}
+
+function hideBackendError(element: HTMLElement): void {
+  cancelErrorTimers();
+
+  if (element.hidden) {
+    element.textContent = "";
+    return;
+  }
+
+  element.classList.remove("is-visible");
+  element.classList.add("is-leaving");
+
+  const finish = (): void => {
+    window.clearTimeout(errorFadeTimer);
+    errorExitCleanup?.();
+    errorExitCleanup = undefined;
+    element.hidden = true;
+    element.classList.remove("is-leaving");
+    element.textContent = "";
+  };
+
+  const onAnimationEnd = (event: AnimationEvent): void => {
+    if (event.animationName === "error-toast-out") {
+      finish();
+    }
+  };
+
+  element.addEventListener("animationend", onAnimationEnd);
+  errorExitCleanup = () => element.removeEventListener("animationend", onAnimationEnd);
+  errorFadeTimer = window.setTimeout(finish, ERROR_EXIT_MS + 120);
+}
+
+function setBackendError(message: string | null): void {
+  const element = document.querySelector<HTMLElement>("#save-backend-error");
+  if (!element) {
+    return;
+  }
+
+  if (!message) {
+    hideBackendError(element);
+    return;
+  }
+
+  cancelErrorTimers();
+  element.classList.remove("is-leaving");
+  element.textContent = message;
+  element.hidden = false;
+  void element.offsetWidth;
+  element.classList.add("is-visible");
+  errorHideTimer = window.setTimeout(
+    () => hideBackendError(element),
+    ERROR_VISIBLE_MS,
+  );
+}
+
+async function openSave(saveId: number): Promise<void> {
+  try {
+    const result = await invoke<string>("save_modify", { saveId });
+    if (result !== "Ok") {
+      setBackendError(result);
+      return;
+    }
+
+    setBackendError(null);
+    await showEditor();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    setBackendError(detail);
   }
 }
