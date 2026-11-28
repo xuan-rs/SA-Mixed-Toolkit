@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { EDITOR_CLOSED_EVENT, showEditor } from "./editor";
 import { SAVES_CHANGED_EVENT } from "./events";
+import { locale, onLocaleChange, t } from "./i18n";
 
 type SavesStatus = "loading" | "ready" | "error";
 
@@ -49,6 +50,10 @@ export function setupSaves(): void {
 
   document.addEventListener(EDITOR_CLOSED_EVENT, () => {
     clearSelection();
+    void loadSaves();
+  });
+
+  onLocaleChange(() => {
     void loadSaves();
   });
 
@@ -181,7 +186,10 @@ export async function loadSaves(): Promise<void> {
     state.entries = [];
     state.status = "error";
     const detail = error instanceof Error ? error.message : String(error);
-    const hint = "__TAURI_INTERNALS__" in window ? "" : "（当前不在 Tauri 环境中）";
+    const hint =
+      "__TAURI_INTERNALS__" in window
+        ? ""
+        : t("save.modify.saves.plain_delete_hint");
     state.error = `${detail}${hint}`;
   } finally {
     if (currentRequest === requestId) {
@@ -196,19 +204,21 @@ function render(root: HTMLElement): void {
   root.replaceChildren();
 
   if (state.status === "loading") {
-    root.append(createStatus("正在读取存档…"));
+    root.append(createStatus(t("save.modify.saves.reading")));
     return;
   }
 
   if (state.status === "error") {
-    const status = createStatus(`读取存档失败：${state.error}`);
+    const status = createStatus(
+      t("save.modify.saves.read_failed", { error: state.error }),
+    );
     status.classList.add("saves__status--error");
     root.append(status);
     return;
   }
 
   if (state.entries.length === 0) {
-    root.append(createStatus("没有可用的存档。"));
+    root.append(createStatus(t("save.modify.saves.empty")));
     return;
   }
 
@@ -244,7 +254,10 @@ function createSaveItem(entry: SaveEntry, list: HTMLUListElement): HTMLLIElement
   open.type = "button";
   open.className = "saves__open";
   open.dataset.saveId = String(entry.saveId);
-  open.setAttribute("aria-label", `打开槽位 ${entry.slot} 的存档`);
+  open.setAttribute(
+    "aria-label",
+    t("save.modify.open_slot", { slot: entry.slot }),
+  );
   open.setAttribute("aria-pressed", String(state.selected === entry.saveId));
 
   const slotNumber = document.createElement("span");
@@ -265,13 +278,13 @@ function createSaveItem(entry: SaveEntry, list: HTMLUListElement): HTMLLIElement
   const actions = document.createElement("div");
   actions.className = "saves__actions";
   actions.append(
-    createActionButton("移动", "saves__action--move", () =>
+    createActionButton(t("save.modify.move"), "saves__action--move", () =>
       void openTransferWindow("move", entry.saveId),
     ),
-    createActionButton("复制", "saves__action--copy", () =>
+    createActionButton(t("save.modify.copy"), "saves__action--copy", () =>
       void openTransferWindow("copy", entry.saveId),
     ),
-    createActionButton("删除", "saves__action--delete", () =>
+    createActionButton(t("save.modify.delete"), "saves__action--delete", () =>
       void deleteSave(entry),
     ),
   );
@@ -295,7 +308,11 @@ function createActionButton(
 }
 
 async function deleteSave(entry: SaveEntry): Promise<void> {
-  if (!window.confirm(`确定将槽位 ${entry.slot} 的存档移到回收站吗？`)) {
+  if (
+    !window.confirm(
+      t("save.modify.delete_confirm", { slot: entry.slot }),
+    )
+  ) {
     return;
   }
 
@@ -337,10 +354,14 @@ async function openTransferWindow(
     const query = new URLSearchParams({
       mode,
       sourceSaveId: String(saveId),
+      lang: locale(),
     });
     new WebviewWindow(SLOT_WINDOW_LABEL, {
       url: `slot-picker.html?${query.toString()}`,
-      title: mode === "move" ? "移动存档" : "复制存档",
+      title:
+        mode === "move"
+          ? t("save.modify.move_window_title")
+          : t("save.modify.copy_window_title"),
       width: 560,
       height: 430,
       resizable: false,

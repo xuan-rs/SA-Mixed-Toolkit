@@ -1,10 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import {
-  SAVE_SLOT_APPLIED_EVENT,
-  type SaveSlotAppliedPayload,
-} from "./events";
+import { SAVE_SLOT_APPLIED_EVENT, type SaveSlotAppliedPayload } from "./events";
+import { locale, onLocaleChange, t } from "./i18n";
 import {
   closeEnhancedSelect,
   enhanceSelect,
@@ -55,7 +53,7 @@ type StatCommand =
 interface StatField {
   key: string;
   selector: string;
-  label: string;
+  labelKey: string;
   command: StatCommand;
   max: number;
   input: HTMLInputElement | null;
@@ -63,27 +61,37 @@ interface StatField {
 }
 
 const STAT_FIELDS: StatField[] = ([
-  { key: "Wealth", stat: "wealth", label: "金钱", command: "get_wealth", max: MAX_WEALTH },
-  { key: "Health", stat: "health", label: "血条", command: "get_health", max: MAX_HEALTH_BAR },
-  { key: "MaxHealth", stat: "max-health", label: "最大健康值", command: "get_max_health", max: MAX_HEALTH },
-  { key: "Armor", stat: "armor", label: "盔甲值", command: "get_armor", max: MAX_ARMOR },
-  { key: "Muscle", stat: "muscle", label: "肌肉值", command: "get_muscle", max: MAX_MUSCLE },
-  { key: "Stamina", stat: "stamina", label: "耐力值", command: "get_stamina", max: MAX_STAMINA },
-  { key: "Fat", stat: "fat", label: "肥胖值", command: "get_fat", max: MAX_FAT },
-  { key: "LungCapacity", stat: "lung", label: "肺活量", command: "get_lung_capacity", max: MAX_LUNG_CAPACITY },
-  { key: "Prestige", stat: "prestige", label: "威望", command: "get_prestige", max: MAX_PRESTIGE },
-  { key: "SexAppeal", stat: "sex-appeal", label: "魅力", command: "get_sex_appeal", max: MAX_SEX_APPEAL },
-  { key: "Gambling", stat: "gambling", label: "赌技", command: "get_gambling", max: MAX_GAMBLING },
-  { key: "Driving", stat: "driving", label: "驾驶技能", command: "get_driving", max: MAX_DRIVING },
-  { key: "Flying", stat: "flying", label: "飞行技能", command: "get_flying", max: MAX_FLYING },
-  { key: "Motorcycle", stat: "motorcycle", label: "摩托技能", command: "get_motorcycle", max: MAX_MOTORCYCLE },
-  { key: "Bicycle", stat: "bicycle", label: "自行车技能", command: "get_bicycle", max: MAX_BICYCLE },
+  { key: "Wealth", stat: "wealth", labelKey: "save.modify.modify_save.player.money", command: "get_wealth", max: MAX_WEALTH },
+  { key: "Health", stat: "health", labelKey: "save.modify.modify_save.player.health", command: "get_health", max: MAX_HEALTH_BAR },
+  { key: "MaxHealth", stat: "max-health", labelKey: "save.modify.modify_save.player.max_health", command: "get_max_health", max: MAX_HEALTH },
+  { key: "Armor", stat: "armor", labelKey: "save.modify.modify_save.player.armor", command: "get_armor", max: MAX_ARMOR },
+  { key: "Muscle", stat: "muscle", labelKey: "save.modify.modify_save.player.muscle", command: "get_muscle", max: MAX_MUSCLE },
+  { key: "Stamina", stat: "stamina", labelKey: "save.modify.modify_save.player.stamina", command: "get_stamina", max: MAX_STAMINA },
+  { key: "Fat", stat: "fat", labelKey: "save.modify.modify_save.player.fat", command: "get_fat", max: MAX_FAT },
+  { key: "LungCapacity", stat: "lung", labelKey: "save.modify.modify_save.player.lung_capacity", command: "get_lung_capacity", max: MAX_LUNG_CAPACITY },
+  { key: "Prestige", stat: "prestige", labelKey: "save.modify.modify_save.player.prestige", command: "get_prestige", max: MAX_PRESTIGE },
+  { key: "SexAppeal", stat: "sex-appeal", labelKey: "save.modify.modify_save.player.sex_appeal", command: "get_sex_appeal", max: MAX_SEX_APPEAL },
+  { key: "Gambling", stat: "gambling", labelKey: "save.modify.modify_save.player.gambling", command: "get_gambling", max: MAX_GAMBLING },
+  { key: "Driving", stat: "driving", labelKey: "save.modify.modify_save.vehicle_skill.driving", command: "get_driving", max: MAX_DRIVING },
+  { key: "Flying", stat: "flying", labelKey: "save.modify.modify_save.vehicle_skill.flying", command: "get_flying", max: MAX_FLYING },
+  { key: "Motorcycle", stat: "motorcycle", labelKey: "save.modify.modify_save.vehicle_skill.bike", command: "get_motorcycle", max: MAX_MOTORCYCLE },
+  { key: "Bicycle", stat: "bicycle", labelKey: "save.modify.modify_save.vehicle_skill.cycling", command: "get_bicycle", max: MAX_BICYCLE },
 ] as const).map((field) => ({
   ...field,
   selector: `.editor__option-row[data-stat="${field.stat}"] .editor__option-number`,
   input: null,
   loaded: false,
 }));
+
+const WEEKDAY_KEYS = ["", "mon", "tue", "wed", "thur", "fri", "sat", "sun"] as const;
+
+function weekdayShortLabel(value: number): string {
+  const key = WEEKDAY_KEYS[value];
+  return key
+    ? t(`save.modify.modify_save.time.weekday.${key}`)
+    : String(value);
+}
+type TimeState = "loading" | "ready" | "failed";
 
 type EditorControl = HTMLInputElement | HTMLSelectElement;
 type EditorStatus = "success" | "error";
@@ -96,6 +104,11 @@ let slotWindowOpening = false;
 const controls: EditorControl[] = [];
 let requestId = 0;
 let statusTimer: number | undefined;
+let currentHour = 0;
+let currentMinute = 0;
+let currentWeekday = 1;
+let currentTimeState: TimeState = "loading";
+let weekdayState: TimeState = "loading";
 
 export function setupEditor(): void {
   editor = document.querySelector<HTMLElement>("#editor");
@@ -112,6 +125,10 @@ export function setupEditor(): void {
 
   for (const field of STAT_FIELDS) {
     field.input = document.querySelector<HTMLInputElement>(field.selector);
+    field.input?.setAttribute(
+      "aria-label",
+      t("save.modify.modify_save.field_aria", { field: t(field.labelKey) }),
+    );
   }
 
   enhanceSelect(document.querySelector<HTMLSelectElement>("#save-version-input"));
@@ -142,12 +159,38 @@ export function setupEditor(): void {
     });
 
   setupOptionRows();
+  setupTimeControls();
+
+  onLocaleChange(() => {
+    for (const field of STAT_FIELDS) {
+      field.input?.setAttribute(
+        "aria-label",
+        t("save.modify.modify_save.field_aria", { field: t(field.labelKey) }),
+      );
+    }
+
+    for (const control of controls) {
+      if (control instanceof HTMLSelectElement) {
+        refreshEnhancedSelect(control);
+      }
+    }
+
+    updateTimeDisplay();
+
+    const label = saveButton?.querySelector<HTMLElement>(".editor__save-label");
+    if (label && !saveButton?.disabled) {
+      label.textContent = t("save.modify.modify_save.save");
+    }
+  });
 
   void listen<SaveSlotAppliedPayload>(SAVE_SLOT_APPLIED_EVENT, ({ payload }) => {
     if (editor?.hidden) {
       return;
     }
-    showEditorStatus(`已保存到槽位 ${payload.slot + 1}`, "success");
+    showEditorStatus(
+      t("save.modify.slot_picker.saved", { slot: payload.slot + 1 }),
+      "success",
+    );
   }).catch((error) => console.error("Failed to listen for slot save:", error));
 }
 
@@ -226,13 +269,13 @@ function setupOptionRows(): void {
 function setControlLoading(control: EditorControl): void {
   if (control instanceof HTMLInputElement) {
     control.value = "";
-    control.placeholder = "读取中…";
+    control.placeholder = t("loading");
     return;
   }
 
   const placeholder = control.options[0];
   if (placeholder) {
-    placeholder.textContent = "读取中…";
+    placeholder.textContent = t("loading");
     placeholder.hidden = false;
   }
   control.selectedIndex = 0;
@@ -242,13 +285,13 @@ function setControlLoading(control: EditorControl): void {
 function setControlLoadFailed(control: EditorControl): void {
   if (control instanceof HTMLInputElement) {
     control.value = "";
-    control.placeholder = "读取失败";
+    control.placeholder = t("load_failed");
     return;
   }
 
   const placeholder = control.options[0];
   if (placeholder) {
-    placeholder.textContent = "读取失败";
+    placeholder.textContent = t("load_failed");
     placeholder.hidden = false;
   }
   control.selectedIndex = 0;
@@ -265,7 +308,7 @@ function setControlValue(control: EditorControl, value: string): void {
   const placeholder = control.options[0];
   control.value = value;
   if (!control.value && placeholder) {
-    placeholder.textContent = value || "未知版本";
+    placeholder.textContent = value || t("unknown_version");
     placeholder.hidden = false;
     control.selectedIndex = 0;
   } else if (placeholder) {
@@ -282,7 +325,7 @@ function setStatLoading(field: StatField): void {
   }
 
   field.input.value = "";
-  field.input.placeholder = "读取中…";
+  field.input.placeholder = t("loading");
 }
 
 function setStatLoadFailed(field: StatField): void {
@@ -292,7 +335,7 @@ function setStatLoadFailed(field: StatField): void {
   }
 
   field.input.value = "";
-  field.input.placeholder = "读取失败";
+  field.input.placeholder = t("load_failed");
 }
 
 function setStatValue(field: StatField, value: number): void {
@@ -305,6 +348,140 @@ function setStatValue(field: StatField, value: number): void {
   field.input.placeholder = "";
   field.input.dispatchEvent(new Event("input", { bubbles: true }));
   field.loaded = true;
+}
+
+function padTimePart(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function parseCurrentTimeValue(value: string): { hour: number; minute: number } | null {
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    return null;
+  }
+
+  return { hour, minute };
+}
+
+function clampTimeInput(input: HTMLInputElement | null, fallback: number): number {
+  const min = Number(input?.dataset.min ?? "0");
+  const max = Number(input?.dataset.max ?? "59");
+  const digits = (input?.value ?? "").replace(/\D/g, "").slice(0, 2);
+  const value = digits === "" ? fallback : Number(digits);
+  const clamped = Math.min(max, Math.max(min, value));
+
+  if (input) {
+    input.value = padTimePart(clamped);
+    input.placeholder = "";
+  }
+
+  return clamped;
+}
+
+function setupTimeControls(): void {
+  const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
+  const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
+
+  for (const input of [hourInput, minuteInput]) {
+    if (!input) {
+      continue;
+    }
+
+    input.addEventListener("input", () => {
+      const max = Number(input.dataset.max ?? "59");
+      const digits = input.value.replace(/\D/g, "").slice(0, 2);
+      const normalized =
+        digits.length === 2 && Number(digits) > max ? padTimePart(max) : digits;
+      if (input.value !== normalized) {
+        input.value = normalized;
+      }
+    });
+
+    input.addEventListener("blur", () => {
+      const value = clampTimeInput(input, 0);
+      if (input === hourInput) {
+        currentHour = value;
+      } else if (input === minuteInput) {
+        currentMinute = value;
+      }
+    });
+  }
+
+  document
+    .querySelector<HTMLButtonElement>("#time-weekday-prev")
+    ?.addEventListener("click", () => {
+      if (weekdayState !== "ready") {
+        return;
+      }
+      currentWeekday = currentWeekday === 1 ? 7 : currentWeekday - 1;
+      updateTimeDisplay();
+    });
+
+  document
+    .querySelector<HTMLButtonElement>("#time-weekday-next")
+    ?.addEventListener("click", () => {
+      if (weekdayState !== "ready") {
+        return;
+      }
+      currentWeekday = currentWeekday === 7 ? 1 : currentWeekday + 1;
+      updateTimeDisplay();
+    });
+}
+
+function syncTimeValuesFromInputs(): void {
+  currentHour = clampTimeInput(
+    document.querySelector<HTMLInputElement>("#time-hour-input"),
+    currentHour,
+  );
+  currentMinute = clampTimeInput(
+    document.querySelector<HTMLInputElement>("#time-minute-input"),
+    currentMinute,
+  );
+  updateTimeDisplay();
+}
+
+function updateTimeDisplay(): void {
+  const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
+  const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
+  const weekdayValue = document.querySelector<HTMLElement>("#time-weekday-value");
+  const weekdayPrev = document.querySelector<HTMLButtonElement>("#time-weekday-prev");
+  const weekdayNext = document.querySelector<HTMLButtonElement>("#time-weekday-next");
+
+  const timePlaceholder =
+    currentTimeState === "failed"
+      ? t("load_failed")
+      : currentTimeState === "loading"
+        ? t("loading")
+        : "";
+
+  if (hourInput) {
+    hourInput.value = currentTimeState === "ready" ? padTimePart(currentHour) : "";
+    hourInput.placeholder = timePlaceholder;
+  }
+  if (minuteInput) {
+    minuteInput.value = currentTimeState === "ready" ? padTimePart(currentMinute) : "";
+    minuteInput.placeholder = timePlaceholder;
+  }
+  if (weekdayValue) {
+    weekdayValue.textContent =
+      weekdayState === "ready"
+        ? weekdayShortLabel(currentWeekday)
+        : weekdayState === "failed"
+          ? t("load_failed")
+          : t("loading");
+  }
+  if (weekdayPrev) {
+    weekdayPrev.disabled = weekdayState !== "ready";
+  }
+  if (weekdayNext) {
+    weekdayNext.disabled = weekdayState !== "ready";
+  }
 }
 
 export async function showEditor(): Promise<void> {
@@ -331,6 +508,9 @@ export async function showEditor(): Promise<void> {
   for (const field of STAT_FIELDS) {
     setStatLoading(field);
   }
+  currentTimeState = "loading";
+  weekdayState = "loading";
+  updateTimeDisplay();
 
   const requests: Promise<void>[] = FIELDS.map(async (field, index) => {
     try {
@@ -375,6 +555,56 @@ export async function showEditor(): Promise<void> {
     );
   }
 
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<string | null>("get_current_time");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        const parsed = value ? parseCurrentTimeValue(value) : null;
+        if (!parsed) {
+          throw new Error("Invalid get_current_time value");
+        }
+
+        currentHour = parsed.hour;
+        currentMinute = parsed.minute;
+        currentTimeState = "ready";
+        updateTimeDisplay();
+      } catch (error) {
+        console.error("Failed to call get_current_time:", error);
+        if (currentRequest === requestId) {
+          currentTimeState = "failed";
+          updateTimeDisplay();
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_weekday");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (value === null || !Number.isInteger(value) || value < 1 || value > 7) {
+          throw new Error("Invalid get_weekday value");
+        }
+
+        currentWeekday = value;
+        weekdayState = "ready";
+        updateTimeDisplay();
+      } catch (error) {
+        console.error("Failed to call get_weekday:", error);
+        if (currentRequest === requestId) {
+          weekdayState = "failed";
+          updateTimeDisplay();
+        }
+      }
+    })(),
+  );
+
   await Promise.all(requests);
 }
 
@@ -385,7 +615,22 @@ function setSaveButtonBusy(busy: boolean, label?: string): void {
 
   saveButton.disabled = busy;
   saveButton.classList.toggle("is-saving", busy);
-  saveButton.textContent = label ?? (busy ? "保存中…" : "保存");
+
+  const text =
+    label ??
+    t(
+      busy
+        ? "save.modify.modify_save.saving"
+        : "save.modify.modify_save.save",
+    );
+  const labelElement = saveButton.querySelector<HTMLElement>(
+    ".editor__save-label",
+  );
+  if (labelElement) {
+    labelElement.textContent = text;
+  } else {
+    saveButton.textContent = text;
+  }
 }
 
 function hideEditorStatus(): void {
@@ -429,7 +674,7 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
   }
 
   slotWindowOpening = true;
-  setSaveButtonBusy(true, "打开中…");
+  setSaveButtonBusy(true, t("save.modify.modify_save.opening"));
   hideEditorStatus();
 
   try {
@@ -438,13 +683,23 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
       await existing.close();
     }
 
-    const query = new URLSearchParams({ saveName, saveVersion });
+    const query = new URLSearchParams({
+      saveName,
+      saveVersion,
+      lang: locale(),
+    });
     for (const field of STAT_FIELDS) {
       query.set(`save${field.key}`, String(readStatValue(field)));
     }
+
+    syncTimeValuesFromInputs();
+    query.set("saveHour", String(currentHour));
+    query.set("saveMinute", String(currentMinute));
+    query.set("saveWeekday", String(currentWeekday));
+
     new WebviewWindow(SLOT_WINDOW_LABEL, {
       url: `slot-picker.html?${query.toString()}`,
-      title: "选择保存槽位",
+      title: t("save.modify.slot_picker.title"),
       width: 560,
       height: 430,
       resizable: false,
@@ -473,19 +728,44 @@ async function saveEditor(): Promise<void> {
   const saveVersion = controls[1].value;
 
   if (!saveName.trim()) {
-    showEditorStatus("存档标题不能为空", "error");
+    showEditorStatus(
+      t("save.modify.modify_save.title_required"),
+      "error",
+    );
     return;
   }
   if (!saveVersion) {
-    showEditorStatus("请选择存档版本", "error");
+    showEditorStatus(
+      t("save.modify.modify_save.version_required"),
+      "error",
+    );
     return;
   }
 
   for (const field of STAT_FIELDS) {
     if (field.input && !field.loaded) {
-      showEditorStatus(`${field.label}读取失败，无法保存`, "error");
+      showEditorStatus(
+        t("save.modify.modify_save.field_load_failed", {
+          field: t(field.labelKey),
+        }),
+        "error",
+      );
       return;
     }
+  }
+  if (currentTimeState !== "ready") {
+    showEditorStatus(
+      t("save.modify.modify_save.time.now_load_failed"),
+      "error",
+    );
+    return;
+  }
+  if (weekdayState !== "ready") {
+    showEditorStatus(
+      t("save.modify.modify_save.time.weekday_load_failed"),
+      "error",
+    );
+    return;
   }
 
   await openSlotWindow(saveName, saveVersion);

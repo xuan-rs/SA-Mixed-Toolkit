@@ -1,0 +1,143 @@
+{
+    "return": "Volver",
+    "loading": "Cargando…",
+    "load_failed": "Error al cargar",
+    "select": "Selecciona una opción",
+    "select_dropdown": "Desplegable",
+    "unknown_version": "Versión desconocida",
+    "sidebar_aria": "Menú izquierdo",
+    "save": {
+        "title": "Partidas",
+        "modify": {
+            "title": "Editar",
+            "description": "Selecciona una partida para editar",
+            "refresh": "Actualizar",
+            "refresh_saves": "Actualizar lista de partidas",
+            "move": "Mover",
+            "copy": "Copiar",
+            "delete": "Eliminar",
+            "delete_confirm": "¿Mover la partida de la ranura {slot} a la Papelera de reciclaje?",
+            "move_window_title": "Mover partida",
+            "copy_window_title": "Copiar partida",
+            "slot": "Ranura {slot}",
+            "empty_slot": "Ranura vacía",
+            "current_slot": "Ranura actual",
+            "current_slot_suffix": " (ranura actual)",
+            "open_slot": "Abrir la partida de la ranura {slot}",
+            "editor_aria": "Editar nombre de la partida",
+            "back_to_saves": "Volver a las partidas",
+            "slot_picker": {
+                "title": "Elegir ranura de guardado",
+                "subtitle": "Haz clic en una ranura para sobrescribir la partida",
+                "move_subtitle": "Haz clic en la ranura de destino para mover la partida (se sobrescribirá)",
+                "copy_subtitle": "Haz clic en la ranura de destino para copiar la partida (se sobrescribirá)",
+                "close": "Cerrar ventana",
+                "reading": "Leyendo ranuras…",
+                "missing_source": "Faltan datos de la ranura de origen. Vuelve a abrir desde la ventana principal.",
+                "missing_save": "Faltan datos de la partida. Vuelve a abrir desde la ventana principal.",
+                "saved": "Guardado en la ranura {slot}"
+            },
+            "saves": {
+                "reading": "Leyendo partidas…",
+                "read_failed": "Error al leer partidas: {error}",
+                "empty": "No hay partidas disponibles.",
+                "plain_delete_hint": " (no se está ejecutando en Tauri)"
+            },
+            "modify_save": {
+                "save": "Guardar",
+                "saving": "Guardando…",
+                "opening": "Abriendo…",
+                "save_title": "Título de la partida",
+                "save_version": "Versión de la partida",
+                "title_required": "El título de la partida no puede estar vacío",
+                "version_required": "Selecciona una versión de partida",
+                "field_aria": "Valor de {field}",
+                "field_load_failed": "No se pudo cargar {field}; no se puede guardar",
+                "versions": {
+                    "v1_0_um_exe": "PC 1.00 sin modificar",
+                    "v1_0_m_exe": "PC 1.00 modificada",
+                    "v1_1_um_exe": "PC 1.01 sin modificar",
+                    "v1_1_m_exe": "PC 1.01 modificada",
+                    "v2_0_um_exe": "PC 2.00 sin modificar",
+                    "v2_0_g_exe": "PC 2.00 edición alemana",
+                    "ps2-v2": "PS2 2.00",
+                    "ps2-v1": "PS2 1.00 original",
+                    "unknown": "Versión desconocida"
+                },
+                "player": {
+                    "title": "Jugador",
+                    "money": "Dinero",
+                    "health": "Barra de salud",
+                    "max_health": "Salud máxima",
+                    "armor": "Armadura",
+                    "muscle": "Músculo",
+                    "stamina": "Resistencia",
+                    "fat": "Grasa",
+                    "lung_capacity": "Capacidad pulmonar",
+                    "prestige": "Prestigio",
+                    "sex_appeal": "Atractivo",
+                    "gambling": "Apuestas"
+                },
+                "vehicle_skill": {
+                    "title": "Habilidades de vehículos",
+                    "driving": "Conducción",
+                    "flying": "Vuelo",
+                    "bike": "Motocicleta",
+                    "cycling": "Bicicleta"
+                },
+                "time": {
+                    "title": "Hora",
+                    "now": "Hora actual",
+                    "hour": "Hora (0-23)",
+                    "minute": "Minuto (0-59)",
+                    "weekday": {
+                        "title": "Día de la semana",
+                        "mon": "Lun",
+                        "tue": "Mar",
+                        "wed": "Mié",
+                        "thur": "Jue",
+                        "fri": "Vie",
+                        "sat": "Sáb",
+                        "sun": "Dom",
+                        "previous": "Día anterior",
+                        "next": "Día siguiente"
+                    },
+                    "now_load_failed": "No se pudo cargar la hora actual; no se puede guardar",
+                    "weekday_load_failed": "No se pudo cargar el día de la semana; no se puede guardar",
+                    "updated": "Hora actualizada"
+                }
+            }
+        }
+    },
+    "setting": {
+        "title": "Ajustes",
+        "display_mode": "Modo de visualización",
+        "color_scheme": "Esquema de color",
+        "display_mode_label": "Modo de visualización: {value}",
+        "color_scheme_label": "Esquema de color: {value}",
+        "light": "Claro",
+        "dark": "Oscuro",
+        "custom_color": "Color personalizado",
+        "schemes": {
+            "aurora": "Azul nebulosa",
+            "mint": "Verde menta",
+            "sunset": "Naranja atardecer",
+            "rose": "Rosa rosa",
+            "violet": "Violeta",
+            "ocean": "Verde océano",
+            "custom": "Color personalizado"
+        },
+        "language": {
+            "title": "Idioma",
+            "use_system": "Usar el idioma del sistema",
+            "select": "Seleccionar idioma",
+            "current": "Idioma actual: {value}",
+            "locales": {
+                "zh_CN": "Chino (simplificado)",
+                "en_US": "Inglés",
+                "es_ES": "Español",
+                "hi_IN": "Hindi"
+            }
+        }
+    }
+}

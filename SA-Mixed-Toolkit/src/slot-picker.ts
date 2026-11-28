@@ -6,11 +6,17 @@ import {
   SAVE_SLOT_APPLIED_EVENT,
   type SaveSlotAppliedPayload,
 } from "./events";
+import { initI18n, onLocaleChange, t } from "./i18n";
 import { watchThemeChanges } from "./settings";
 
+initI18n();
 watchThemeChanges();
 
 const SLOT_COUNT = 8;
+
+function clampNumber(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 const STAT_LIMITS = [
   { name: "saveWealth", max: 999_999_999 },
@@ -42,6 +48,9 @@ for (const stat of STAT_LIMITS) {
 const mode = params.get("mode") ?? "apply";
 const sourceSaveId = Number(params.get("sourceSaveId") ?? "-1");
 const isSourceMode = mode === "move" || mode === "copy";
+const saveHour = clampNumber(Number(params.get("saveHour") ?? "0"), 0, 23);
+const saveMinute = clampNumber(Number(params.get("saveMinute") ?? "0"), 0, 59);
+const saveWeekday = clampNumber(Number(params.get("saveWeekday") ?? "1"), 1, 7);
 
 const title = document.querySelector<HTMLElement>("#slot-window-title");
 const subtitle = document.querySelector<HTMLElement>("#slot-window-subtitle");
@@ -49,6 +58,7 @@ const list = document.querySelector<HTMLElement>("#slot-window-list");
 const status = document.querySelector<HTMLElement>("#slot-window-status");
 let statusTimer: number | undefined;
 let saving = false;
+let slotTitles: string[] = [];
 
 async function closeWindow(): Promise<void> {
   try {
@@ -112,16 +122,16 @@ function createSlotButton(index: number, slotTitle: string): HTMLButtonElement {
 
   const number = document.createElement("span");
   number.className = "slot-window__slot-number";
-  number.textContent = `槽位 ${index + 1}`;
+  number.textContent = t("save.modify.slot", { slot: index + 1 });
 
   const label = document.createElement("span");
   label.className = "slot-window__slot-title";
-  label.textContent = slotTitle || "空槽位";
+  label.textContent = slotTitle || t("save.modify.empty_slot");
 
   if (isSourceMode && index === sourceSaveId) {
     button.disabled = true;
     button.dataset.current = "true";
-    label.textContent = `${label.textContent}（当前槽位）`;
+    label.textContent = `${label.textContent}${t("save.modify.current_slot_suffix")}`;
   }
 
   button.append(number, label);
@@ -134,6 +144,7 @@ function renderSlots(titles: string[]): void {
     return;
   }
 
+  slotTitles = titles;
   list.replaceChildren();
   for (let index = 0; index < SLOT_COUNT; index += 1) {
     list.append(createSlotButton(index, titles[index] ?? ""));
@@ -167,6 +178,9 @@ async function applySlot(targetSlot: number): Promise<void> {
               saveName,
               saveVersion,
               ...statValues,
+              saveHour,
+              saveMinute,
+              saveWeekday,
               targetSlot,
             });
     if (result !== "Ok") {
@@ -193,7 +207,7 @@ async function applySlot(targetSlot: number): Promise<void> {
 async function loadSlots(): Promise<void> {
   if (isSourceMode) {
     if (!Number.isInteger(sourceSaveId) || sourceSaveId < 0 || sourceSaveId >= SLOT_COUNT) {
-      showStatus("缺少源槽位信息，请从主窗口重新打开。", "error");
+      showStatus(t("save.modify.slot_picker.missing_source"), "error");
       return;
     }
   } else if (
@@ -202,13 +216,22 @@ async function loadSlots(): Promise<void> {
     STAT_LIMITS.some((stat) => {
       const value = statValues[stat.name];
       return !Number.isInteger(value) || value < 0 || value > stat.max;
-    })
+    }) ||
+    !Number.isInteger(saveHour) ||
+    !Number.isInteger(saveMinute) ||
+    !Number.isInteger(saveWeekday) ||
+    saveHour < 0 ||
+    saveHour > 23 ||
+    saveMinute < 0 ||
+    saveMinute > 59 ||
+    saveWeekday < 1 ||
+    saveWeekday > 7
   ) {
-    showStatus("缺少存档信息，请从主窗口重新打开。", "error");
+    showStatus(t("save.modify.slot_picker.missing_save"), "error");
     return;
   }
 
-  appendStatus("正在读取槽位…");
+  appendStatus(t("save.modify.slot_picker.reading"));
   try {
     const titles = await invoke<string[]>("get_save_slots");
     renderSlots(Array.isArray(titles) ? titles : []);
@@ -222,20 +245,36 @@ document
   .querySelector<HTMLButtonElement>("#slot-window-close")
   ?.addEventListener("click", () => void closeWindow());
 
-if (mode === "move") {
-  if (title) {
-    title.textContent = "移动存档";
-  }
-  if (subtitle) {
-    subtitle.textContent = "点击目标槽位移动存档（会覆盖目标槽位）";
-  }
-} else if (mode === "copy") {
-  if (title) {
-    title.textContent = "复制存档";
-  }
-  if (subtitle) {
-    subtitle.textContent = "点击目标槽位复制存档（会覆盖目标槽位）";
+function applyModeText(): void {
+  if (mode === "move") {
+    if (title) {
+      title.textContent = t("save.modify.move_window_title");
+    }
+    if (subtitle) {
+      subtitle.textContent = t("save.modify.slot_picker.move_subtitle");
+    }
+  } else if (mode === "copy") {
+    if (title) {
+      title.textContent = t("save.modify.copy_window_title");
+    }
+    if (subtitle) {
+      subtitle.textContent = t("save.modify.slot_picker.copy_subtitle");
+    }
   }
 }
 
+onLocaleChange(() => {
+  applyModeText();
+  renderSlots(slotTitles);
+  setSlotButtonsDisabled(saving);
+
+  const placeholder = list?.querySelector<HTMLElement>(
+    ".slot-window__status-text",
+  );
+  if (placeholder) {
+    placeholder.textContent = t("save.modify.slot_picker.reading");
+  }
+});
+
+applyModeText();
 void loadSlots();

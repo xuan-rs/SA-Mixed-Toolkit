@@ -4,6 +4,7 @@ mod commands;
 mod core;
 
 use commands::config::{color_scheme, get_color_scheme};
+use commands::language::{get_language_settings, get_system_language, set_language_settings};
 use commands::saves::{
     copy_save, delete_save, get_save_slots, get_saves_name, move_save, save_modify,
     save_modify_apply, save_modify_now_name, save_modify_now_version,
@@ -13,6 +14,7 @@ use commands::stats::{
     get_lung_capacity, get_max_health, get_motorcycle, get_muscle, get_prestige, get_sex_appeal,
     get_stamina, get_wealth,
 };
+use commands::time::{get_current_time, get_weekday};
 
 pub fn run() {
     tauri::Builder::default()
@@ -42,8 +44,13 @@ pub fn run() {
             get_flying,
             get_motorcycle,
             get_bicycle,
+            get_current_time,
+            get_weekday,
             color_scheme,
             get_color_scheme,
+            get_language_settings,
+            set_language_settings,
+            get_system_language,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

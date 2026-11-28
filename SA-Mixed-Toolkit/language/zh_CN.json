@@ -1,0 +1,143 @@
+{
+    "return": "返回",
+    "loading": "读取中…",
+    "load_failed": "读取失败",
+    "select": "请选择",
+    "select_dropdown": "下拉选择",
+    "unknown_version": "未知版本",
+    "sidebar_aria": "左侧菜单",
+    "save": {
+        "title": "存档",
+        "modify": {
+            "title": "修改",
+            "description": "选择一个存档进行修改",
+            "refresh": "刷新",
+            "refresh_saves": "刷新存档列表",
+            "move": "移动",
+            "copy": "复制",
+            "delete": "删除",
+            "delete_confirm": "确定将槽位 {slot} 的存档移到回收站吗？",
+            "move_window_title": "移动存档",
+            "copy_window_title": "复制存档",
+            "slot": "槽位 {slot}",
+            "empty_slot": "空槽位",
+            "current_slot": "当前槽位",
+            "current_slot_suffix": "（当前槽位）",
+            "open_slot": "打开槽位 {slot} 的存档",
+            "editor_aria": "修改存档名",
+            "back_to_saves": "返回存档选择",
+            "slot_picker": {
+                "title": "选择保存槽位",
+                "subtitle": "点击槽位会覆盖该槽位存档",
+                "move_subtitle": "点击目标槽位移动存档（会覆盖目标槽位）",
+                "copy_subtitle": "点击目标槽位复制存档（会覆盖目标槽位）",
+                "close": "关闭窗口",
+                "reading": "正在读取槽位…",
+                "missing_source": "缺少源槽位信息，请从主窗口重新打开。",
+                "missing_save": "缺少存档信息，请从主窗口重新打开。",
+                "saved": "已保存到槽位 {slot}"
+            },
+            "saves": {
+                "reading": "正在读取存档…",
+                "read_failed": "读取存档失败：{error}",
+                "empty": "没有可用的存档。",
+                "plain_delete_hint": "（当前不在 Tauri 环境中）"
+            },
+            "modify_save": {
+                "save": "保存",
+                "saving": "保存中…",
+                "opening": "打开中…",
+                "save_title": "存档标题",
+                "save_version": "存档版本",
+                "title_required": "存档标题不能为空",
+                "version_required": "请选择存档版本",
+                "field_aria": "{field}数值",
+                "field_load_failed": "{field}读取失败，无法保存",
+                "versions": {
+                    "v1_0_um_exe": "PC 1.00 未修改",
+                    "v1_0_m_exe": "PC 1.00 已修改",
+                    "v1_1_um_exe": "PC 1.01 未修改",
+                    "v1_1_m_exe": "PC 1.01 已修改",
+                    "v2_0_um_exe": "PC 2.00 未修改",
+                    "v2_0_g_exe": "PC 2.00 德语版",
+                    "ps2-v2": "PS2 2.00",
+                    "ps2-v1": "PS2 1.00 原版",
+                    "unknown": "未知版本"
+                },
+                "player": {
+                    "title": "玩家",
+                    "money": "金钱",
+                    "health": "血条",
+                    "max_health": "最大健康值",
+                    "armor": "盔甲值",
+                    "muscle": "肌肉值",
+                    "stamina": "耐力值",
+                    "fat": "肥胖值",
+                    "lung_capacity": "肺活量",
+                    "prestige": "威望",
+                    "sex_appeal": "魅力",
+                    "gambling": "赌技"
+                },
+                "vehicle_skill": {
+                    "title": "载具技能",
+                    "driving": "驾驶技能",
+                    "flying": "飞行技能",
+                    "bike": "摩托技能",
+                    "cycling": "自行车技能"
+                },
+                "time": {
+                    "title": "时间",
+                    "now": "当前时间",
+                    "hour": "时（0-23）",
+                    "minute": "分（0-59）",
+                    "weekday": {
+                        "title": "星期",
+                        "mon": "一",
+                        "tue": "二",
+                        "wed": "三",
+                        "thur": "四",
+                        "fri": "五",
+                        "sat": "六",
+                        "sun": "日",
+                        "previous": "上一天",
+                        "next": "下一天"
+                    },
+                    "now_load_failed": "当前时间读取失败，无法保存",
+                    "weekday_load_failed": "星期读取失败，无法保存",
+                    "updated": "时间已更新"
+                }
+            }
+        }
+    },
+    "setting": {
+        "title": "设置",
+        "display_mode": "显示模式",
+        "color_scheme": "配色方案",
+        "display_mode_label": "显示模式：{value}",
+        "color_scheme_label": "配色方案：{value}",
+        "light": "浅色",
+        "dark": "深色",
+        "custom_color": "自定义配色颜色",
+        "schemes": {
+            "aurora": "星云蓝",
+            "mint": "薄荷绿",
+            "sunset": "暖阳橙",
+            "rose": "玫瑰粉",
+            "violet": "紫罗兰",
+            "ocean": "深海青",
+            "custom": "自定义配色"
+        },
+        "language": {
+            "title": "语言",
+            "use_system": "使用系统语言",
+            "select": "选择语言",
+            "current": "当前语言：{value}",
+            "locales": {
+                "zh_CN": "简体中文",
+                "en_US": "英语",
+                "es_ES": "西班牙语",
+                "hi_IN": "印地语"
+            }
+        }
+    }
+}

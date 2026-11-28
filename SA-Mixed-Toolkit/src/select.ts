@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 const OPTION_CLASS = "editor__select-option";
 
 interface EnhancedSelect {
@@ -35,12 +37,24 @@ export function refreshEnhancedSelect(select: HTMLSelectElement): void {
     return;
   }
 
+  enhanced.trigger.disabled = select.disabled;
+  enhanced.trigger.setAttribute("aria-disabled", String(select.disabled));
+  if (select.disabled && isMenuOpen(enhanced)) {
+    closeEnhancedSelect(select);
+  }
+
   const selected = select.selectedOptions[0];
-  enhanced.valueLabel.textContent = selected?.textContent?.trim() || "请选择";
+  enhanced.valueLabel.textContent = selected?.textContent?.trim() || t("select");
   enhanced.valueLabel.classList.toggle("is-placeholder", !select.value);
 
   for (const button of enhanced.options) {
     const option = select.options[Number(button.dataset.index)];
+    const text = option?.textContent?.trim() || "";
+    const textElement = button.firstElementChild;
+    if (textElement && textElement.textContent !== text) {
+      textElement.textContent = text;
+    }
+
     const isSelected = !!option && option.value === select.value;
     button.classList.toggle("is-selected", isSelected);
     button.setAttribute("aria-selected", String(isSelected));
@@ -61,6 +75,10 @@ function updateActiveOption(enhanced: EnhancedSelect): void {
 }
 
 function openMenu(select: HTMLSelectElement, enhanced: EnhancedSelect): void {
+  if (select.disabled) {
+    return;
+  }
+
   if (enhanced.closeTimer !== undefined) {
     window.clearTimeout(enhanced.closeTimer);
     enhanced.closeTimer = undefined;
@@ -125,6 +143,10 @@ function chooseOption(
   enhanced: EnhancedSelect,
   index: number,
 ): void {
+  if (select.disabled) {
+    return;
+  }
+
   const option = select.options[index];
   if (!option) {
     return;
@@ -214,7 +236,7 @@ export function enhanceSelect(select: HTMLSelectElement | null): void {
   } else {
     trigger.setAttribute(
       "aria-label",
-      select.getAttribute("aria-label") ?? "下拉选择",
+      select.getAttribute("aria-label") ?? t("select_dropdown"),
     );
   }
 

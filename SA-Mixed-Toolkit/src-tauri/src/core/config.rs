@@ -12,7 +12,7 @@ fn validate_rgb(rgb: [i16; 3]) -> Result<(), String> {
     }
 }
 
-fn read_config() -> Result<Value, String> {
+pub(crate) fn read_config() -> Result<Value, String> {
     let path =
         env::config_file().ok_or_else(|| String::from("Unable to locate the AppData directory"))?;
 
@@ -32,7 +32,7 @@ fn read_config() -> Result<Value, String> {
         .map_err(|error| format!("Failed to parse {}: {error}", path.display()))
 }
 
-fn write_config(config: &Value) -> Result<(), String> {
+pub(crate) fn write_config(config: &Value) -> Result<(), String> {
     let path =
         env::config_file().ok_or_else(|| String::from("Unable to locate the AppData directory"))?;
 

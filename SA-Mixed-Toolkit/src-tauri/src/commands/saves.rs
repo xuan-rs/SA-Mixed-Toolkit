@@ -73,6 +73,9 @@ pub fn save_modify_apply(
     save_flying: u32,
     save_motorcycle: u32,
     save_bicycle: u32,
+    save_hour: u8,
+    save_minute: u8,
+    save_weekday: u8,
     target_slot: i8,
 ) -> String {
     if save_name.trim().is_empty() {
@@ -104,6 +107,9 @@ pub fn save_modify_apply(
         flying: Some(save_flying),
         motorcycle: Some(save_motorcycle),
         bicycle: Some(save_bicycle),
+        hour: Some(save_hour),
+        minute: Some(save_minute),
+        weekday: Some(save_weekday),
     };
 
     match core::game::saves::save_to_slot(source_path, target_path, &save_name, &save_version, &stats) {

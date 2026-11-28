@@ -1,0 +1,143 @@
+{
+    "return": "Back",
+    "loading": "Loading…",
+    "load_failed": "Failed to load",
+    "select": "Please select",
+    "select_dropdown": "Dropdown",
+    "unknown_version": "Unknown version",
+    "sidebar_aria": "Left menu",
+    "save": {
+        "title": "Saves",
+        "modify": {
+            "title": "Edit",
+            "description": "Select a save to edit",
+            "refresh": "Refresh",
+            "refresh_saves": "Refresh save list",
+            "move": "Move",
+            "copy": "Copy",
+            "delete": "Delete",
+            "delete_confirm": "Move the save in slot {slot} to the Recycle Bin?",
+            "move_window_title": "Move save",
+            "copy_window_title": "Copy save",
+            "slot": "Slot {slot}",
+            "empty_slot": "Empty slot",
+            "current_slot": "Current slot",
+            "current_slot_suffix": " (current slot)",
+            "open_slot": "Open the save in slot {slot}",
+            "editor_aria": "Edit save name",
+            "back_to_saves": "Back to saves",
+            "slot_picker": {
+                "title": "Choose a save slot",
+                "subtitle": "Click a slot to overwrite the save in it",
+                "move_subtitle": "Click a target slot to move the save (the target will be overwritten)",
+                "copy_subtitle": "Click a target slot to copy the save (the target will be overwritten)",
+                "close": "Close window",
+                "reading": "Reading slots…",
+                "missing_source": "Missing source slot information. Please reopen from the main window.",
+                "missing_save": "Missing save information. Please reopen from the main window.",
+                "saved": "Saved to slot {slot}"
+            },
+            "saves": {
+                "reading": "Reading saves…",
+                "read_failed": "Failed to read saves: {error}",
+                "empty": "No saves available.",
+                "plain_delete_hint": " (not running in Tauri)"
+            },
+            "modify_save": {
+                "save": "Save",
+                "saving": "Saving…",
+                "opening": "Opening…",
+                "save_title": "Save title",
+                "save_version": "Save version",
+                "title_required": "The save title cannot be empty",
+                "version_required": "Please select a save version",
+                "field_aria": "{field} value",
+                "field_load_failed": "Failed to load {field}; cannot save",
+                "versions": {
+                    "v1_0_um_exe": "PC 1.00 Unmodified",
+                    "v1_0_m_exe": "PC 1.00 Modified",
+                    "v1_1_um_exe": "PC 1.01 Unmodified",
+                    "v1_1_m_exe": "PC 1.01 Modified",
+                    "v2_0_um_exe": "PC 2.00 Unmodified",
+                    "v2_0_g_exe": "PC 2.00 German",
+                    "ps2-v2": "PS2 2.00",
+                    "ps2-v1": "PS2 1.00 Original",
+                    "unknown": "Unknown version"
+                },
+                "player": {
+                    "title": "Player",
+                    "money": "Money",
+                    "health": "Health bar",
+                    "max_health": "Max health",
+                    "armor": "Armor",
+                    "muscle": "Muscle",
+                    "stamina": "Stamina",
+                    "fat": "Fat",
+                    "lung_capacity": "Lung capacity",
+                    "prestige": "Prestige",
+                    "sex_appeal": "Sex appeal",
+                    "gambling": "Gambling"
+                },
+                "vehicle_skill": {
+                    "title": "Vehicle skills",
+                    "driving": "Driving skill",
+                    "flying": "Flying skill",
+                    "bike": "Motorcycle skill",
+                    "cycling": "Bicycle skill"
+                },
+                "time": {
+                    "title": "Time",
+                    "now": "Current time",
+                    "hour": "Hour (0-23)",
+                    "minute": "Minute (0-59)",
+                    "weekday": {
+                        "title": "Weekday",
+                        "mon": "Mon",
+                        "tue": "Tue",
+                        "wed": "Wed",
+                        "thur": "Thu",
+                        "fri": "Fri",
+                        "sat": "Sat",
+                        "sun": "Sun",
+                        "previous": "Previous day",
+                        "next": "Next day"
+                    },
+                    "now_load_failed": "Failed to load the current time; cannot save",
+                    "weekday_load_failed": "Failed to load the weekday; cannot save",
+                    "updated": "Time updated"
+                }
+            }
+        }
+    },
+    "setting": {
+        "title": "Settings",
+        "display_mode": "Display mode",
+        "color_scheme": "Color scheme",
+        "display_mode_label": "Display mode: {value}",
+        "color_scheme_label": "Color scheme: {value}",
+        "light": "Light",
+        "dark": "Dark",
+        "custom_color": "Custom color",
+        "schemes": {
+            "aurora": "Nebula blue",
+            "mint": "Mint green",
+            "sunset": "Warm orange",
+            "rose": "Rose pink",
+            "violet": "Violet",
+            "ocean": "Ocean teal",
+            "custom": "Custom color"
+        },
+        "language": {
+            "title": "Language",
+            "use_system": "Use system language",
+            "select": "Select language",
+            "current": "Current language: {value}",
+            "locales": {
+                "zh_CN": "Chinese (Simplified)",
+                "en_US": "English",
+                "es_ES": "Spanish",
+                "hi_IN": "Hindi"
+            }
+        }
+    }
+}

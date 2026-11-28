@@ -2,4 +2,5 @@
 pub mod config;
 pub mod saves;
 pub mod stats;
-// pub mod language;
+pub mod time;
+pub mod language;

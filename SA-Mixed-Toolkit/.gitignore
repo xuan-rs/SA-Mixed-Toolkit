@@ -11,3 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+
+# Local-only files that must not be pushed
+assets/logo-preview.html
+scripts/generate-icons.py
+tmp/

@@ -220,6 +220,7 @@ mod tests {
                 flying: Some(710),
                 motorcycle: Some(720),
                 bicycle: Some(730),
+                ..Default::default()
             },
         )
         .unwrap();

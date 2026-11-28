@@ -4,6 +4,7 @@ use std::path::Path;
 
 use crate::core::game::checksum::apply_checksum;
 use crate::core::game::stats;
+use crate::core::game::time;
 
 pub(super) const VERSION_OFFSET: usize = 0x05;
 pub(super) const VERSION_LENGTH: usize = 4;
@@ -128,6 +129,9 @@ pub struct SaveStats {
     pub flying: Option<u32>,
     pub motorcycle: Option<u32>,
     pub bicycle: Option<u32>,
+    pub hour: Option<u8>,
+    pub minute: Option<u8>,
+    pub weekday: Option<u8>,
 }
 
 impl SaveStats {
@@ -176,6 +180,15 @@ impl SaveStats {
         }
         if let Some(value) = self.bicycle {
             stats::set_bicycle(data, value)?;
+        }
+        if let Some(value) = self.hour {
+            time::set_hour(data, value)?;
+        }
+        if let Some(value) = self.minute {
+            time::set_minute(data, value)?;
+        }
+        if let Some(value) = self.weekday {
+            time::set_weekday(data, value)?;
         }
         Ok(())
     }

@@ -125,3 +125,140 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.settings__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.settings__checkbox-input {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.settings__checkbox-input::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22);
+  content: "";
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.settings__checkbox-input:hover {
+  border-color: var(--accent-border);
+}
+
+.settings__checkbox-input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.settings__checkbox-input:checked::before {
+  background: #ffffff;
+  transform: translateX(18px);
+}
+
+.settings__checkbox-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+}
+
+.settings__select-field.editor__field {
+  width: 100%;
+  max-width: none;
+  margin-top: 14px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.settings__select-field.editor__field::after {
+  display: none;
+}
+
+.settings__select-field.editor__field:hover,
+.settings__select-field.editor__field:focus-within {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.settings__select-field .editor__select {
+  min-height: 42px;
+  border-color: var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.settings__select-field .editor__select:hover:not(:disabled),
+.settings__select-field:hover .editor__select:not(:disabled),
+.settings__select-field.editor__field:focus-within .editor__select:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-hover);
+}
+
+.settings__select-field.editor__field--flat-focus .editor__select:focus-visible,
+.settings__select-field.editor__field--flat-focus .editor__select[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
+}
+
+.settings__select-field .editor__select:disabled,
+.settings__select-field.editor__field:hover .editor__select:disabled,
+.settings__select-field.editor__field:focus-within .editor__select:disabled {
+  border-color: var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.settings__select-field .editor__select:disabled .editor__select-arrow {
+  border-color: var(--text-faint);
+}
+
+.settings__select-field .editor__select-menu {
+  border-color: var(--border-strong);
+  box-shadow: 0 12px 28px rgba(16, 24, 40, 0.1);
+}
+
+.settings__select-field .editor__select-option {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.settings__language-current {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}

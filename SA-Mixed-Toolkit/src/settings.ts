@@ -1,14 +1,25 @@
 import { invoke } from "@tauri-apps/api/core";
+import {
+  AVAILABLE_LOCALES,
+  isLocaleId,
+  locale,
+  localeLabel,
+  onLocaleChange,
+  setLocale,
+  t,
+  type LocaleId,
+} from "./i18n";
+import { enhanceSelect, refreshEnhancedSelect } from "./select";
 
 const SCHEME_STORAGE_KEY = "sa-mixed-toolkit-theme";
 const MODE_STORAGE_KEY = "sa-mixed-toolkit-mode";
 const CUSTOM_COLOR_KEY = "sa-mixed-toolkit-custom-color";
-const DEFAULT_SCHEME = "aurora";
+const DEFAULT_SCHEME = "violet";
 const DEFAULT_MODE = "light";
 const CUSTOM_SCHEME_ID = "custom";
 const DARK_MODE = "dark";
 const LIGHT_MODE = "light";
-const DEFAULT_CUSTOM_COLOR = "#6c8cff";
+const DEFAULT_CUSTOM_COLOR = "#8b5cf6";
 const MODE_SURFACE: Record<string, string> = {
   [DARK_MODE]: "#171b26",
   [LIGHT_MODE]: "#ffffff",
@@ -22,29 +33,40 @@ type RGB = [number, number, number];
 
 const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
+interface BackendLanguageSettings {
+  use_system: boolean;
+  locale: string;
+  system_locale: string;
+}
+
+function resolvedLocale(settings: BackendLanguageSettings): LocaleId {
+  const value = settings.use_system ? settings.system_locale : settings.locale;
+  return isLocaleId(value) ? value : "zh_CN";
+}
+
 interface ThemeOption {
   id: string;
-  label: string;
+  labelKey: string;
   swatch: readonly [string, string, string];
 }
 
 export const THEMES: readonly ThemeOption[] = [
-  { id: "aurora", label: "星云蓝", swatch: ["#6c8cff", "#8fa6ff", "#f4f7ff"] },
-  { id: "mint", label: "薄荷绿", swatch: ["#34b38a", "#86d6b3", "#effbf5"] },
-  { id: "sunset", label: "暖阳橙", swatch: ["#f59e0b", "#fbbf24", "#fff7ed"] },
-  { id: "rose", label: "玫瑰粉", swatch: ["#ec4899", "#f9a8d4", "#fff1f6"] },
-  { id: "violet", label: "紫罗兰", swatch: ["#8b5cf6", "#c4b5fd", "#f5f0ff"] },
-  { id: "ocean", label: "深海青", swatch: ["#0891b2", "#67e8f9", "#effbff"] },
+  { id: "aurora", labelKey: "setting.schemes.aurora", swatch: ["#6c8cff", "#8fa6ff", "#f4f7ff"] },
+  { id: "mint", labelKey: "setting.schemes.mint", swatch: ["#34b38a", "#86d6b3", "#effbf5"] },
+  { id: "sunset", labelKey: "setting.schemes.sunset", swatch: ["#f59e0b", "#fbbf24", "#fff7ed"] },
+  { id: "rose", labelKey: "setting.schemes.rose", swatch: ["#ec4899", "#f9a8d4", "#fff1f6"] },
+  { id: "violet", labelKey: "setting.schemes.violet", swatch: ["#8b5cf6", "#c4b5fd", "#f5f0ff"] },
+  { id: "ocean", labelKey: "setting.schemes.ocean", swatch: ["#0891b2", "#67e8f9", "#effbff"] },
   {
     id: CUSTOM_SCHEME_ID,
-    label: "自定义配色",
+    labelKey: "setting.schemes.custom",
     swatch: ["#ff6b6b", "#ffd166", "#8b5cf6"],
   },
 ] as const;
 
 export const MODES: readonly ThemeOption[] = [
-  { id: LIGHT_MODE, label: "浅色", swatch: ["#ffffff", "#f8f9fc", "#6c8cff"] },
-  { id: DARK_MODE, label: "深色", swatch: ["#1d2230", "#0f1219", "#7aa2ff"] },
+  { id: LIGHT_MODE, labelKey: "setting.light", swatch: ["#ffffff", "#f8f9fc", "#8b5cf6"] },
+  { id: DARK_MODE, labelKey: "setting.dark", swatch: ["#1d2230", "#0f1219", "#a78bfa"] },
 ] as const;
 
 const CUSTOM_VARIABLES = [
@@ -255,6 +277,127 @@ export function watchThemeChanges(): void {
   });
 }
 
+function setupLanguageSettings(): void {
+  const select = document.querySelector<HTMLSelectElement>("#settings-language");
+  const useSystemCheckbox = document.querySelector<HTMLInputElement>(
+    "#settings-use-system-language",
+  );
+  const current = document.querySelector<HTMLElement>("#settings-language-current");
+  if (!select || !useSystemCheckbox) {
+    return;
+  }
+
+  for (const id of AVAILABLE_LOCALES) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = localeLabel(id);
+    select.append(option);
+  }
+  enhanceSelect(select);
+
+  let backendSettings: BackendLanguageSettings = {
+    use_system: true,
+    locale: locale(),
+    system_locale: locale(),
+  };
+
+  const refresh = (): void => {
+    const useSystemLanguage = useSystemCheckbox.checked;
+    const selected = useSystemLanguage
+      ? resolvedLocale(backendSettings)
+      : isLocaleId(select.value)
+        ? select.value
+        : locale();
+
+    select.disabled = useSystemLanguage;
+    select.value = selected;
+    refreshEnhancedSelect(select);
+    if (current) {
+      current.textContent = t("setting.language.current", {
+        value: localeLabel(selected),
+      });
+    }
+  };
+
+  onLocaleChange(() => {
+    for (const id of AVAILABLE_LOCALES) {
+      const option = Array.from(select.options).find(
+        (item) => item.value === id,
+      );
+      if (option) {
+        option.textContent = localeLabel(id);
+      }
+    }
+    refresh();
+  });
+
+  const persist = async (): Promise<void> => {
+    const useSystemLanguage = useSystemCheckbox.checked;
+    const selected: LocaleId = isLocaleId(select.value) ? select.value : locale();
+    refresh();
+
+    if (isTauri()) {
+      try {
+        backendSettings = await invoke<BackendLanguageSettings>(
+          "set_language_settings",
+          {
+            useSystem: useSystemLanguage,
+            locale: selected,
+          },
+        );
+      } catch (error) {
+        console.error("Failed to save language settings:", error);
+        setLocale(selected);
+        return;
+      }
+    } else {
+      backendSettings = {
+        use_system: useSystemLanguage,
+        locale: selected,
+        system_locale: selected,
+      };
+    }
+
+    setLocale(selected);
+  };
+
+  useSystemCheckbox.addEventListener("change", () => {
+    if (useSystemCheckbox.checked) {
+      select.value = resolvedLocale(backendSettings);
+    }
+    void persist();
+  });
+
+  select.addEventListener("change", () => {
+    if (!select.disabled) {
+      void persist();
+    }
+  });
+
+  void (async () => {
+    if (isTauri()) {
+      try {
+        backendSettings = await invoke<BackendLanguageSettings>(
+          "get_language_settings",
+        );
+        useSystemCheckbox.checked = backendSettings.use_system;
+        select.value = resolvedLocale(backendSettings);
+      } catch (error) {
+        console.error("Failed to load language settings:", error);
+      }
+    } else {
+      useSystemCheckbox.checked = true;
+      select.value = locale();
+    }
+
+    const desired = resolvedLocale(backendSettings);
+    if (desired !== locale()) {
+      setLocale(desired);
+    }
+    refresh();
+  })();
+}
+
 export function setupSettings(): void {
   const schemeGrid = document.querySelector<HTMLElement>("#settings-themes");
   const modeGrid = document.querySelector<HTMLElement>("#settings-modes");
@@ -269,7 +412,7 @@ export function setupSettings(): void {
   colorInput.type = "color";
   colorInput.className = "settings__color-input";
   colorInput.value = readCustomColor();
-  colorInput.setAttribute("aria-label", "自定义配色颜色");
+  colorInput.setAttribute("aria-label", t("setting.custom_color"));
   (schemeGrid.parentElement ?? document.body).append(colorInput);
 
   const syncCustomSwatch = (): void => {
@@ -396,7 +539,11 @@ export function setupSettings(): void {
   colorInput.addEventListener("input", saveCustomColor);
 
   for (const mode of MODES) {
-    const button = buildButton(mode, `显示模式：${mode.label}`, "modeId");
+    const button = buildButton(
+      mode,
+      t("setting.display_mode_label", { value: t(mode.labelKey) }),
+      "modeId",
+    );
     button.classList.add("settings__theme--mode");
     button.addEventListener("click", () => {
       applyAppearance(currentAppearance().scheme, mode.id);
@@ -409,7 +556,11 @@ export function setupSettings(): void {
   }
 
   for (const scheme of THEMES) {
-    const button = buildButton(scheme, `配色方案：${scheme.label}`, "schemeId");
+    const button = buildButton(
+      scheme,
+      t("setting.color_scheme_label", { value: t(scheme.labelKey) }),
+      "schemeId",
+    );
     button.addEventListener("click", () => {
       applyAppearance(scheme.id, currentAppearance().mode);
       saveScheme(scheme.id);
@@ -430,9 +581,34 @@ export function setupSettings(): void {
     schemeGrid.append(button);
   }
 
+  onLocaleChange(() => {
+    colorInput.setAttribute("aria-label", t("setting.custom_color"));
+
+    for (const mode of MODES) {
+      const button = modeButtons.find(
+        (item) => item.dataset.modeId === mode.id,
+      );
+      button?.setAttribute(
+        "aria-label",
+        t("setting.display_mode_label", { value: t(mode.labelKey) }),
+      );
+    }
+
+    for (const scheme of THEMES) {
+      const button = schemeButtons.find(
+        (item) => item.dataset.schemeId === scheme.id,
+      );
+      button?.setAttribute(
+        "aria-label",
+        t("setting.color_scheme_label", { value: t(scheme.labelKey) }),
+      );
+    }
+  });
+
   applySavedTheme();
   updateSelection();
   loadColorScheme();
+  setupLanguageSettings();
 
   window.addEventListener("storage", (event) => {
     if (

@@ -4,20 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="/src/styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>选择保存槽位</title>
+    <title data-i18n-document-title="save.modify.slot_picker.title">选择保存槽位</title>
     <script type="module" src="/src/slot-picker.ts" defer></script>
   </head>
   <body class="slot-window-body">
     <main class="slot-window">
       <header class="slot-window__header">
         <div>
-          <h1 id="slot-window-title" class="slot-window__title">选择保存槽位</h1>
-          <p id="slot-window-subtitle" class="slot-window__subtitle">点击槽位会覆盖该槽位存档</p>
+          <h1 id="slot-window-title" class="slot-window__title" data-i18n="save.modify.slot_picker.title">选择保存槽位</h1>
+          <p id="slot-window-subtitle" class="slot-window__subtitle" data-i18n="save.modify.slot_picker.subtitle">点击槽位会覆盖该槽位存档</p>
         </div>
         <button
           type="button"
           id="slot-window-close"
           class="slot-window__close"
+          data-i18n-aria="save.modify.slot_picker.close"
           aria-label="关闭窗口"
         >
           ×
