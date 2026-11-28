@@ -1,23 +1,34 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { EDITOR_CLOSED_EVENT, showEditor } from "./editor";
+import { SAVES_CHANGED_EVENT } from "./events";
 
 type SavesStatus = "loading" | "ready" | "error";
 
+interface SaveEntry {
+  saveId: number;
+  slot: number;
+  name: string;
+}
+
 interface SavesState {
-  names: string[];
-  selected: string | null;
+  entries: SaveEntry[];
+  selected: number | null;
   status: SavesStatus;
   error: string;
 }
 
 const state: SavesState = {
-  names: [],
+  entries: [],
   selected: null,
   status: "loading",
   error: "",
 };
 
 let requestId = 0;
+let moveWindowOpening = false;
+const SLOT_WINDOW_LABEL = "save-slot-picker";
 let errorHideTimer: number | undefined;
 let errorFadeTimer: number | undefined;
 let errorExitCleanup: (() => void) | undefined;
@@ -36,7 +47,18 @@ export function setupSaves(): void {
   refreshButton?.addEventListener("pointerleave", () => endHoverSpin(refreshButton));
   refreshButton?.addEventListener("click", () => void loadSaves());
 
-  document.addEventListener(EDITOR_CLOSED_EVENT, () => void loadSaves());
+  document.addEventListener(EDITOR_CLOSED_EVENT, () => {
+    clearSelection();
+    void loadSaves();
+  });
+
+  if ("__TAURI_INTERNALS__" in window) {
+    void listen(SAVES_CHANGED_EVENT, () => {
+      if (!document.querySelector<HTMLElement>("#content")?.hidden) {
+        void loadSaves();
+      }
+    }).catch((error) => console.error("Failed to listen for saves changes:", error));
+  }
 }
 
 function refreshIcon(button: HTMLButtonElement): HTMLElement | null {
@@ -138,14 +160,17 @@ export async function loadSaves(): Promise<void> {
   setRefreshing(refreshButton, true);
 
   try {
-    const names = await invoke<string[]>("get_saves_name");
+    const entries = await invoke<SaveEntry[]>("get_saves_name");
     if (currentRequest !== requestId) {
       return;
     }
 
-    state.names = Array.isArray(names) ? names : [];
+    state.entries = Array.isArray(entries) ? entries : [];
     state.status = "ready";
-    if (state.selected !== null && !state.names.includes(state.selected)) {
+    if (
+      state.selected !== null &&
+      !state.entries.some((entry) => entry.saveId === state.selected)
+    ) {
       state.selected = null;
     }
   } catch (error) {
@@ -153,7 +178,7 @@ export async function loadSaves(): Promise<void> {
       return;
     }
 
-    state.names = [];
+    state.entries = [];
     state.status = "error";
     const detail = error instanceof Error ? error.message : String(error);
     const hint = "__TAURI_INTERNALS__" in window ? "" : "（当前不在 Tauri 环境中）";
@@ -182,7 +207,7 @@ function render(root: HTMLElement): void {
     return;
   }
 
-  if (state.names.length === 0) {
+  if (state.entries.length === 0) {
     root.append(createStatus("没有可用的存档。"));
     return;
   }
@@ -190,8 +215,10 @@ function render(root: HTMLElement): void {
   const list = document.createElement("ul");
   list.className = "saves__list";
 
-  state.names.forEach((name, index) => {
-    list.append(createSaveItem(name, index, list));
+  state.entries.forEach((entry, index) => {
+    const item = createSaveItem(entry, list);
+    item.style.setProperty("--row-index", String(index));
+    list.append(item);
   });
 
   root.append(list);
@@ -204,42 +231,147 @@ function createStatus(text: string): HTMLParagraphElement {
   return status;
 }
 
-function createSaveItem(
-  name: string,
-  saveId: number,
-  list: HTMLUListElement,
-): HTMLLIElement {
+function createSaveItem(entry: SaveEntry, list: HTMLUListElement): HTMLLIElement {
   const item = document.createElement("li");
   item.className = "saves__item";
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "saves__button";
-  button.dataset.save = name;
-  button.classList.toggle("is-selected", state.selected === name);
-  button.setAttribute("aria-pressed", String(state.selected === name));
+  const card = document.createElement("div");
+  card.className = "saves__button";
+  card.dataset.saveId = String(entry.saveId);
+  card.classList.toggle("is-selected", state.selected === entry.saveId);
+
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "saves__open";
+  open.dataset.saveId = String(entry.saveId);
+  open.setAttribute("aria-label", `打开槽位 ${entry.slot} 的存档`);
+  open.setAttribute("aria-pressed", String(state.selected === entry.saveId));
+
+  const slotNumber = document.createElement("span");
+  slotNumber.className = "saves__slot-number";
+  slotNumber.textContent = String(entry.slot);
 
   const label = document.createElement("span");
   label.className = "saves__label";
-  label.textContent = name;
+  label.textContent = entry.name;
 
-  button.append(label);
-  button.addEventListener("click", () => {
-    select(name, list);
-    void openSave(saveId);
+  open.append(slotNumber, label);
+  open.addEventListener("click", () => {
+    select(entry.saveId, list);
+    void openSave(entry.saveId);
   });
 
-  item.append(button);
+  // Keep the actions inside the save card while avoiding nested buttons.
+  const actions = document.createElement("div");
+  actions.className = "saves__actions";
+  actions.append(
+    createActionButton("移动", "saves__action--move", () =>
+      void openTransferWindow("move", entry.saveId),
+    ),
+    createActionButton("复制", "saves__action--copy", () =>
+      void openTransferWindow("copy", entry.saveId),
+    ),
+    createActionButton("删除", "saves__action--delete", () =>
+      void deleteSave(entry),
+    ),
+  );
+
+  card.append(open, actions);
+  item.append(card);
   return item;
 }
 
-function select(name: string, list: HTMLUListElement): void {
-  state.selected = name;
+function createActionButton(
+  text: string,
+  variant: string,
+  onClick: (button: HTMLButtonElement) => void,
+): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `saves__action ${variant}`;
+  button.textContent = text;
+  button.addEventListener("click", () => onClick(button));
+  return button;
+}
 
-  for (const button of list.querySelectorAll<HTMLButtonElement>(".saves__button")) {
-    const isSelected = button.dataset.save === name;
-    button.classList.toggle("is-selected", isSelected);
-    button.setAttribute("aria-pressed", String(isSelected));
+async function deleteSave(entry: SaveEntry): Promise<void> {
+  if (!window.confirm(`确定将槽位 ${entry.slot} 的存档移到回收站吗？`)) {
+    return;
+  }
+
+  setBackendError(null);
+  try {
+    const result = await invoke<string>("delete_save", { saveId: entry.saveId });
+    if (result !== "Ok") {
+      setBackendError(result);
+      return;
+    }
+
+    if (state.selected === entry.saveId) {
+      state.selected = null;
+    }
+    await loadSaves();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    setBackendError(detail);
+  }
+}
+
+async function openTransferWindow(
+  mode: "move" | "copy",
+  saveId: number,
+): Promise<void> {
+  if (moveWindowOpening) {
+    return;
+  }
+
+  moveWindowOpening = true;
+  setBackendError(null);
+
+  try {
+    const existing = await WebviewWindow.getByLabel(SLOT_WINDOW_LABEL);
+    if (existing) {
+      await existing.close();
+    }
+
+    const query = new URLSearchParams({
+      mode,
+      sourceSaveId: String(saveId),
+    });
+    new WebviewWindow(SLOT_WINDOW_LABEL, {
+      url: `slot-picker.html?${query.toString()}`,
+      title: mode === "move" ? "移动存档" : "复制存档",
+      width: 560,
+      height: 430,
+      resizable: false,
+      center: true,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    setBackendError(detail);
+  } finally {
+    moveWindowOpening = false;
+  }
+}
+
+function select(saveId: number, list: HTMLUListElement): void {
+  state.selected = saveId;
+
+  for (const open of list.querySelectorAll<HTMLButtonElement>(".saves__open")) {
+    const isSelected = Number(open.dataset.saveId) === saveId;
+    open.closest(".saves__button")?.classList.toggle("is-selected", isSelected);
+    open.setAttribute("aria-pressed", String(isSelected));
+  }
+}
+
+function clearSelection(): void {
+  state.selected = null;
+
+  for (const open of document.querySelectorAll<HTMLButtonElement>(
+    "#saves-root .saves__open",
+  )) {
+    open.closest(".saves__button")?.classList.remove("is-selected");
+    open.setAttribute("aria-pressed", "false");
   }
 }
 
@@ -308,6 +440,7 @@ async function openSave(saveId: number): Promise<void> {
   try {
     const result = await invoke<string>("save_modify", { saveId });
     if (result !== "Ok") {
+      clearSelection();
       setBackendError(result);
       return;
     }
@@ -315,6 +448,7 @@ async function openSave(saveId: number): Promise<void> {
     setBackendError(null);
     await showEditor();
   } catch (error) {
+    clearSelection();
     const detail = error instanceof Error ? error.message : String(error);
     setBackendError(detail);
   }

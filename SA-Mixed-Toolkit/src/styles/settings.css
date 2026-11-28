@@ -1,0 +1,127 @@
+/* Settings page */
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 48px 56px;
+  overflow: auto;
+}
+
+.settings.is-entering {
+  animation: content-enter 0.28s ease both;
+}
+
+.settings.is-leaving {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.settings__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.settings__panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.04);
+}
+
+@media (max-width: 760px) {
+  .settings__panels {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+.settings__themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.settings__theme {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transition: box-shadow 0.18s ease;
+}
+
+.settings__theme::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.04)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.settings__theme:hover::before {
+  opacity: 1;
+}
+
+.settings__theme:hover {
+  box-shadow: 0 2px 10px rgba(var(--accent-rgb), 0.1);
+}
+
+.settings__theme.is-selected {
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 16px rgba(var(--accent-rgb), 0.2);
+}
+
+.settings__theme:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.settings__swatch {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--swatch-b);
+}
+
+.settings__theme--mode .settings__swatch {
+  background: var(--swatch-a);
+}
+
+.settings__theme--custom .settings__swatch {
+  background: var(--swatch-b);
+}
+
+.settings__color-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}

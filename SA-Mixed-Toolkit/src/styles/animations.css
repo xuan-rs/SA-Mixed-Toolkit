@@ -1,4 +1,4 @@
-/* 动画定义与减少动态偏好 */
+/* Keyframes and reduced-motion handling */
 @keyframes refresh-spin {
   to {
     transform: rotate(360deg);
@@ -62,6 +62,26 @@
   }
 }
 
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(1.5%, 1%, 0) scale(1.04);
+  }
+}
+
+@keyframes save-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes sidebar-ripple {
   to {
     transform: scale(1);
@@ -69,7 +89,19 @@
   }
 }
 
+@keyframes status-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  body::before,
   .sidebar__item,
   .sidebar__item::before,
   .sidebar__item::after,
@@ -78,10 +110,36 @@
   .sidebar__entry.is-entering,
   .sidebar__entry.is-entering .sidebar__item.is-active::before,
   .content.is-entering,
+  .settings,
+  .settings__theme,
+  .settings__theme::before,
   .editor.is-entering,
   .editor__back,
+  .editor__field,
+  .editor__field::after,
+  .editor__label,
   .editor__input,
+  .editor__select,
+  .editor__select-arrow,
+  .editor__select-menu,
+  .editor__select-option,
+  .editor__group,
+  .editor__group::before,
+  .editor__group-toggle,
+  .editor__group-chevron,
+  .editor__group-panel,
+  .editor__option-row,
+  .editor__option-meter,
+  .editor__option-meter-fill,
+  .editor__option-number,
+  .editor__save,
+  .editor__status,
+  .slot-window,
+  .slot-window__close,
+  .slot-window__slot,
+  .saves__item,
   .saves__button,
+  .saves__action,
   .content__refresh,
   .content__refresh.is-refreshing .content__refresh-icon {
     transition: none;
@@ -89,7 +147,9 @@
   }
 
   .saves__backend-error.is-visible,
-  .saves__backend-error.is-leaving {
+  .saves__backend-error.is-leaving,
+  .editor__status.is-visible,
+  .slot-window__status.is-visible {
     animation: none;
     opacity: 1;
     transform: none;

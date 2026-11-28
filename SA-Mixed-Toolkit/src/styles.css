@@ -1,5 +1,7 @@
 @import "./styles/base.css";
 @import "./styles/sidebar.css";
 @import "./styles/saves.css";
+@import "./styles/settings.css";
 @import "./styles/editor.css";
+@import "./styles/slot-window.css";
 @import "./styles/animations.css";

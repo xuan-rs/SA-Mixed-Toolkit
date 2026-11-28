@@ -1,0 +1,346 @@
+use std::path::Path;
+
+use super::format::{SaveStats, save_metadata};
+use super::slots::get_save_path;
+
+// Windows-only wrapper around SHFileOperationW so deleted saves stay restorable.
+#[cfg(windows)]
+mod recycle_bin {
+    use std::ffi::c_void;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+
+    const FO_DELETE: u32 = 0x0003;
+    const FOF_SILENT: u16 = 0x0004;
+    const FOF_NOCONFIRMATION: u16 = 0x0010;
+    const FOF_ALLOWUNDO: u16 = 0x0040;
+    const FOF_NOERRORUI: u16 = 0x0400;
+
+    #[allow(dead_code)]
+    #[repr(C)]
+    struct ShellFileOpStructW {
+        hwnd: *mut c_void,
+        w_func: u32,
+        p_from: *const u16,
+        p_to: *const u16,
+        f_flags: u16,
+        f_any_operations_aborted: i32,
+        h_name_mappings: *mut c_void,
+        lpsz_progress_title: *const u16,
+    }
+
+    #[allow(non_snake_case)]
+    #[link(name = "shell32")]
+    unsafe extern "system" {
+        fn SHFileOperationW(file_op: *mut ShellFileOpStructW) -> i32;
+    }
+
+    pub fn move_to_recycle_bin(path: &Path) -> Result<(), String> {
+        let mut wide_path: Vec<u16> = path.as_os_str().encode_wide().collect();
+        // SHFileOperationW expects a double null terminator for a single path.
+        wide_path.push(0);
+        wide_path.push(0);
+
+        let mut file_op = ShellFileOpStructW {
+            hwnd: std::ptr::null_mut(),
+            w_func: FO_DELETE,
+            p_from: wide_path.as_ptr(),
+            p_to: std::ptr::null(),
+            f_flags: FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+            f_any_operations_aborted: 0,
+            h_name_mappings: std::ptr::null_mut(),
+            lpsz_progress_title: std::ptr::null(),
+        };
+
+        let result = unsafe { SHFileOperationW(&mut file_op) };
+        if result == 0 && file_op.f_any_operations_aborted == 0 {
+            Ok(())
+        } else {
+            Err(String::from("无法移动到回收站"))
+        }
+    }
+}
+
+// Removes a save through the Recycle Bin on Windows, with a plain delete elsewhere.
+fn discard_file(path: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        recycle_bin::move_to_recycle_bin(path)
+    }
+
+    #[cfg(not(windows))]
+    {
+        std::fs::remove_file(path).map_err(|_| String::from("无法删除存档文件"))
+    }
+}
+
+pub fn save_to_slot(
+    source: &Path,
+    target: &Path,
+    title: &str,
+    version: &str,
+    stats: &SaveStats,
+) -> Result<(), String> {
+    if source != target {
+        let data = std::fs::read(source).map_err(|_| String::from("无法读取当前存档"))?;
+        if target.exists() {
+            discard_file(target)?;
+        }
+        std::fs::write(target, data).map_err(|_| String::from("无法写入目标槽位"))?;
+    }
+
+    save_metadata(target, title, version, stats)
+}
+
+pub fn delete_save(id: &i8) -> Result<(), String> {
+    if !(0..8).contains(id) {
+        return Err(String::from("无效的存档槽位"));
+    }
+
+    let path = get_save_path(id);
+    if !Path::new(&path).exists() {
+        return Err(String::from("存档不存在..."));
+    }
+
+    discard_file(Path::new(&path))
+}
+
+fn transfer_save(source: &i8, target: &i8, remove_source: bool) -> Result<(), String> {
+    if !(0..8).contains(source) || !(0..8).contains(target) {
+        return Err(String::from("无效的存档槽位"));
+    }
+    if source == target {
+        return Err(String::from("源槽位和目标槽位不能相同"));
+    }
+
+    let source_path = get_save_path(source);
+    let target_path = get_save_path(target);
+    let data = std::fs::read(&source_path).map_err(|_| String::from("无法读取当前存档"))?;
+    if Path::new(&target_path).exists() {
+        discard_file(Path::new(&target_path))?;
+    }
+    std::fs::write(&target_path, data).map_err(|_| String::from("无法写入目标槽位"))?;
+
+    if remove_source {
+        discard_file(Path::new(&source_path))?;
+    }
+    Ok(())
+}
+
+pub fn move_save(source: &i8, target: &i8) -> Result<(), String> {
+    transfer_save(source, target, true)
+}
+
+pub fn copy_save(source: &i8, target: &i8) -> Result<(), String> {
+    transfer_save(source, target, false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::format::{title_bytes, TITLE_OFFSET, TITLE_WRITE_LENGTH, VERSION_PC_1_00_UM};
+    use super::*;
+    use crate::core::game::checksum::{calculate_checksum, CHECKSUM_LENGTH};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn save_to_slot_copies_source_and_applies_metadata() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let source = std::env::temp_dir().join(format!(
+            "sa-mixed-toolkit-source-{}-{}.b",
+            std::process::id(),
+            unique
+        ));
+        let target = std::env::temp_dir().join(format!(
+            "sa-mixed-toolkit-target-{}-{}.b",
+            std::process::id(),
+            unique
+        ));
+        // Keep block markers clear of the title field so metadata writes do not erase them.
+        const BLOCK_STRIDE: usize = 128;
+        let mut data = vec![0u8; 4096];
+        data[120] = 42;
+        for index in 0..=16 {
+            let start = index * BLOCK_STRIDE;
+            data[start..start + 5].copy_from_slice(b"BLOCK");
+        }
+        let money_offset = 15 * BLOCK_STRIDE + 5 + 4;
+        data[money_offset..money_offset + 4].copy_from_slice(&100u32.to_le_bytes());
+        let prestige_offset = 16 * BLOCK_STRIDE + 5 + 64 * 4;
+        data[prestige_offset..prestige_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let muscle_offset = 16 * BLOCK_STRIDE + 5 + 23 * 4;
+        data[muscle_offset..muscle_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let max_health_offset = 16 * BLOCK_STRIDE + 5 + 24 * 4;
+        data[max_health_offset..max_health_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let health_offset = 2 * BLOCK_STRIDE + 5 + 0x20;
+        data[health_offset..health_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let armor_offset = 2 * BLOCK_STRIDE + 5 + 0x24;
+        data[armor_offset..armor_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let stamina_offset = 16 * BLOCK_STRIDE + 5 + 22 * 4;
+        data[stamina_offset..stamina_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let fat_offset = 16 * BLOCK_STRIDE + 5 + 21 * 4;
+        data[fat_offset..fat_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let int_base = 16 * BLOCK_STRIDE + 5 + 82 * 4;
+        let lung_offset = int_base + (225 - 120) * 4;
+        data[lung_offset..lung_offset + 4].copy_from_slice(&1i32.to_le_bytes());
+        let driving_offset = int_base + (160 - 120) * 4;
+        data[driving_offset..driving_offset + 4].copy_from_slice(&1i32.to_le_bytes());
+        let flying_offset = int_base + (223 - 120) * 4;
+        data[flying_offset..flying_offset + 4].copy_from_slice(&1i32.to_le_bytes());
+        let motorcycle_offset = int_base + (229 - 120) * 4;
+        data[motorcycle_offset..motorcycle_offset + 4].copy_from_slice(&1i32.to_le_bytes());
+        let bicycle_offset = int_base + (230 - 120) * 4;
+        data[bicycle_offset..bicycle_offset + 4].copy_from_slice(&1i32.to_le_bytes());
+        let sex_appeal_offset = 16 * BLOCK_STRIDE + 5 + 80 * 4;
+        data[sex_appeal_offset..sex_appeal_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let gambling_offset = 16 * BLOCK_STRIDE + 5 + 81 * 4;
+        data[gambling_offset..gambling_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        std::fs::write(&source, &data).unwrap();
+
+        save_to_slot(
+            &source,
+            &target,
+            "新标题",
+            VERSION_PC_1_00_UM,
+            &SaveStats {
+                wealth: Some(654_321),
+                prestige: Some(888),
+                muscle: Some(777),
+                max_health: Some(150),
+                health: Some(150),
+                armor: Some(120),
+                stamina: Some(600),
+                fat: Some(300),
+                lung_capacity: Some(900),
+                sex_appeal: Some(400),
+                gambling: Some(650),
+                driving: Some(700),
+                flying: Some(710),
+                motorcycle: Some(720),
+                bicycle: Some(730),
+            },
+        )
+        .unwrap();
+
+        let result = std::fs::read(&target).unwrap();
+        assert_eq!(result[120], 42);
+        assert_eq!(
+            u32::from_le_bytes(
+                result[money_offset..money_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            654_321
+        );
+        assert_eq!(
+            f32::from_le_bytes(
+                result[prestige_offset..prestige_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            888.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(
+                result[muscle_offset..muscle_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            777.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(
+                result[max_health_offset..max_health_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            150.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[health_offset..health_offset + 4].try_into().unwrap()),
+            150.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[armor_offset..armor_offset + 4].try_into().unwrap()),
+            120.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[stamina_offset..stamina_offset + 4].try_into().unwrap()),
+            600.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[fat_offset..fat_offset + 4].try_into().unwrap()),
+            300.0
+        );
+        assert_eq!(
+            i32::from_le_bytes(result[lung_offset..lung_offset + 4].try_into().unwrap()),
+            900
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[sex_appeal_offset..sex_appeal_offset + 4].try_into().unwrap()),
+            400.0
+        );
+        assert_eq!(
+            f32::from_le_bytes(result[gambling_offset..gambling_offset + 4].try_into().unwrap()),
+            650.0
+        );
+        assert_eq!(
+            i32::from_le_bytes(result[driving_offset..driving_offset + 4].try_into().unwrap()),
+            700
+        );
+        assert_eq!(
+            i32::from_le_bytes(result[flying_offset..flying_offset + 4].try_into().unwrap()),
+            710
+        );
+        assert_eq!(
+            i32::from_le_bytes(result[motorcycle_offset..motorcycle_offset + 4].try_into().unwrap()),
+            720
+        );
+        assert_eq!(
+            i32::from_le_bytes(result[bicycle_offset..bicycle_offset + 4].try_into().unwrap()),
+            730
+        );
+        assert_eq!(
+            title_bytes(&result[TITLE_OFFSET..TITLE_OFFSET + TITLE_WRITE_LENGTH]),
+            "新标题".as_bytes()
+        );
+        let split = result.len() - CHECKSUM_LENGTH;
+        assert_eq!(
+            &result[split..],
+            &calculate_checksum(&result[..split]).to_le_bytes()
+        );
+
+        std::fs::remove_file(source).unwrap();
+        std::fs::remove_file(target).unwrap();
+    }
+
+    #[test]
+    fn delete_save_rejects_invalid_slots() {
+        assert_eq!(delete_save(&-1), Err(String::from("无效的存档槽位")));
+        assert_eq!(delete_save(&8), Err(String::from("无效的存档槽位")));
+    }
+
+    #[test]
+    fn move_save_rejects_same_slot() {
+        assert_eq!(
+            move_save(&0, &0),
+            Err(String::from("源槽位和目标槽位不能相同"))
+        );
+    }
+
+    #[test]
+    fn copy_save_rejects_same_slot() {
+        assert_eq!(
+            copy_save(&0, &0),
+            Err(String::from("源槽位和目标槽位不能相同"))
+        );
+    }
+
+    #[test]
+    fn copy_save_rejects_invalid_slots() {
+        assert_eq!(copy_save(&-1, &0), Err(String::from("无效的存档槽位")));
+        assert_eq!(copy_save(&0, &8), Err(String::from("无效的存档槽位")));
+    }
+}

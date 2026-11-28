@@ -43,27 +43,193 @@
         >
           &lt;
         </button>
-        <div class="editor__fields">
-          <div class="editor__field">
-            <label class="editor__label" for="save-name-input">存档标题</label>
-            <input
-              id="save-name-input"
-              class="editor__input"
-              type="text"
-              aria-label="存档标题"
-              autocomplete="off"
-            />
+        <div class="editor__columns">
+          <div class="editor__column" data-column="player">
+            <div class="editor__field">
+              <label class="editor__label" for="save-name-input">存档标题</label>
+              <input
+                id="save-name-input"
+                class="editor__input"
+                type="text"
+                aria-label="存档标题"
+                autocomplete="off"
+              />
+            </div>
+            <div class="editor__group" data-group="player">
+              <button
+                type="button"
+                id="player-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="player-panel"
+              >
+                <span>玩家</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="player-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <div class="editor__option-row" data-stat="wealth" data-max="999999999">
+                  <span class="editor__option-label">金钱</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="金钱数值" />
+                </div>
+                <div class="editor__option-row" data-stat="health" data-max="176">
+                  <span class="editor__option-label">血条</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="血条数值" />
+                </div>
+                <div class="editor__option-row" data-stat="max-health" data-max="1000">
+                  <span class="editor__option-label">最大健康值</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="最大健康值数值" />
+                </div>
+                <div class="editor__option-row" data-stat="armor" data-max="150">
+                  <span class="editor__option-label">盔甲值</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="盔甲值数值" />
+                </div>
+                <div class="editor__option-row" data-stat="muscle" data-max="1000">
+                  <span class="editor__option-label">肌肉值</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="肌肉值数值" />
+                </div>
+                <div class="editor__option-row" data-stat="stamina" data-max="1000">
+                  <span class="editor__option-label">耐力值</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="耐力值数值" />
+                </div>
+                <div class="editor__option-row" data-stat="fat" data-max="1000">
+                  <span class="editor__option-label">肥胖值</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="肥胖值数值" />
+                </div>
+                <div class="editor__option-row" data-stat="lung" data-max="1000">
+                  <span class="editor__option-label">肺活量</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="肺活量数值" />
+                </div>
+                <div class="editor__option-row" data-stat="prestige" data-max="1000">
+                  <span class="editor__option-label">威望</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="威望数值" />
+                </div>
+                <div class="editor__option-row" data-stat="sex-appeal" data-max="1000">
+                  <span class="editor__option-label">魅力</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="魅力数值" />
+                </div>
+                <div class="editor__option-row" data-stat="gambling" data-max="1000">
+                  <span class="editor__option-label">赌技</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="赌技数值" />
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="editor__field">
-            <label class="editor__label" for="save-version-input">存档版本</label>
-            <input
-              id="save-version-input"
-              class="editor__input"
-              type="text"
-              aria-label="存档版本"
-              autocomplete="off"
-            />
+          <div class="editor__column" data-column="skills">
+            <div class="editor__field">
+              <label class="editor__label" for="save-version-input">存档版本</label>
+              <select
+                id="save-version-input"
+                class="editor__native-select"
+                aria-label="存档版本"
+              >
+                <option value="" disabled hidden selected>读取中…</option>
+                <option value="v1.0-um-exe">PC 1.00 未修改</option>
+                <option value="v1.0-m-exe">PC 1.00 已修改</option>
+                <option value="v1.1-um-exe">PC 1.01 未修改</option>
+                <option value="v1.1-m-exe">PC 1.01 已修改</option>
+                <option value="v2.0-um-exe">PC 2.00 未修改</option>
+                <option value="v2.0-g-exe">PC 2.00 德语版</option>
+                <option value="ps2-v2">PS2 2.00</option>
+                <option value="ps2-v1">PS2 1.00 原版</option>
+                <option value="unknown" hidden>未知版本</option>
+              </select>
+            </div>
+            <div class="editor__group" data-group="skills">
+              <button
+                type="button"
+                id="skills-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="skills-panel"
+              >
+                <span>技能</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="skills-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <div class="editor__option-row" data-stat="driving" data-max="1000">
+                  <span class="editor__option-label">驾驶技能</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="驾驶技能数值" />
+                </div>
+                <div class="editor__option-row" data-stat="flying" data-max="1000">
+                  <span class="editor__option-label">飞行技能</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="飞行技能数值" />
+                </div>
+                <div class="editor__option-row" data-stat="motorcycle" data-max="1000">
+                  <span class="editor__option-label">摩托技能</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="摩托技能数值" />
+                </div>
+                <div class="editor__option-row" data-stat="bicycle" data-max="1000">
+                  <span class="editor__option-label">自行车技能</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" aria-label="自行车技能数值" />
+                </div>
+              </div>
+            </div>
           </div>
+        </div>
+        <div class="editor__actions">
+          <button type="button" id="editor-save" class="editor__save">
+            <svg
+              class="editor__save-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+              <path d="M17 21v-8H7v8" />
+              <path d="M7 3v5h8" />
+            </svg>
+            <span>保存</span>
+          </button>
+          <p id="editor-status" class="editor__status" role="status" hidden></p>
+        </div>
+      </section>
+
+      <section id="settings" class="settings" hidden aria-label="设置">
+        <div class="content__header">
+          <h1 class="content__title">设置</h1>
+        </div>
+        <div class="settings__panels">
+          <section class="settings__panel">
+            <div class="settings__section">
+              <p class="content__body">显示模式</p>
+              <div id="settings-modes" class="settings__themes"></div>
+            </div>
+          </section>
+          <section class="settings__panel">
+            <div class="settings__section">
+              <p class="content__body">配色方案</p>
+              <div id="settings-themes" class="settings__themes"></div>
+            </div>
+          </section>
         </div>
       </section>
     </div>
