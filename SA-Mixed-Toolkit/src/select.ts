@@ -3,6 +3,8 @@ import { t } from "./i18n";
 const OPTION_CLASS = "editor__select-option";
 
 interface EnhancedSelect {
+  select: HTMLSelectElement;
+  field: HTMLElement;
   trigger: HTMLButtonElement;
   menu: HTMLElement;
   valueLabel: HTMLElement;
@@ -12,6 +14,7 @@ interface EnhancedSelect {
 }
 
 const enhancedSelects = new WeakMap<HTMLSelectElement, EnhancedSelect>();
+const enhancedSelectList: EnhancedSelect[] = [];
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const CLOSE_TRANSITION_MS = 280;
 
@@ -77,6 +80,12 @@ function updateActiveOption(enhanced: EnhancedSelect): void {
 function openMenu(select: HTMLSelectElement, enhanced: EnhancedSelect): void {
   if (select.disabled) {
     return;
+  }
+
+  for (const other of enhancedSelectList) {
+    if (other !== enhanced && isMenuOpen(other)) {
+      closeEnhancedSelect(other.select);
+    }
   }
 
   if (enhanced.closeTimer !== undefined) {
@@ -259,6 +268,8 @@ export function enhanceSelect(select: HTMLSelectElement | null): void {
   select.after(trigger, menu);
 
   const enhanced: EnhancedSelect = {
+    select,
+    field,
     trigger,
     menu,
     valueLabel,
@@ -266,6 +277,7 @@ export function enhanceSelect(select: HTMLSelectElement | null): void {
     activeIndex: -1,
   };
   enhancedSelects.set(select, enhanced);
+  enhancedSelectList.push(enhanced);
 
   for (const { option, index } of selectableOptions(select)) {
     const button = document.createElement("button");
@@ -305,9 +317,32 @@ export function enhanceSelect(select: HTMLSelectElement | null): void {
 
   select.addEventListener("change", () => refreshEnhancedSelect(select));
   document.addEventListener("click", (event) => {
-    if (isMenuOpen(enhanced) && !field.contains(event.target as Node)) {
-      closeEnhancedSelect(select);
+    if (!isMenuOpen(enhanced)) {
+      return;
     }
+
+    const target = event.target;
+    if (target instanceof Node && field.contains(target)) {
+      return;
+    }
+
+    // Form controls and labels should keep the current menu open. Opening a
+    // different enhanced select closes this one in openMenu().
+    const element =
+      target instanceof Element
+        ? target
+        : target instanceof Node
+          ? target.parentElement
+          : null;
+    if (
+      element?.closest(
+        "input, textarea, select, button, label, [contenteditable='true']",
+      )
+    ) {
+      return;
+    }
+
+    closeEnhancedSelect(select);
   });
 
   refreshEnhancedSelect(select);
