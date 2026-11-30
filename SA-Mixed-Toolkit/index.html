@@ -216,6 +216,20 @@
                       </button>
                     </div>
                   </div>
+                  <div class="editor__minute-length-control" data-time="minute-length">
+                    <span class="editor__option-label" data-i18n="save.modify.modify_save.time.minute_length">时间长度</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      id="time-minute-length-input"
+                      class="editor__option-number editor__minute-length-input"
+                      value="1000"
+                      data-min="1"
+                      data-max="4294967295"
+                      data-i18n-aria="save.modify.modify_save.time.minute_length"
+                      aria-label="时间长度"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -352,7 +366,6 @@
                   disabled
                 ></select>
               </div>
-              <p id="settings-language-current" class="settings__language-current"></p>
             </div>
           </section>
         </div>

@@ -31,7 +31,6 @@
                 "subtitle": "点击槽位会覆盖该槽位存档",
                 "move_subtitle": "点击目标槽位移动存档（会覆盖目标槽位）",
                 "copy_subtitle": "点击目标槽位复制存档（会覆盖目标槽位）",
-                "close": "关闭窗口",
                 "reading": "正在读取槽位…",
                 "missing_source": "缺少源槽位信息，请从主窗口重新打开。",
                 "missing_save": "缺少存档信息，请从主窗口重新打开。",
@@ -90,6 +89,7 @@
                     "now": "当前时间",
                     "hour": "时（0-23）",
                     "minute": "分（0-59）",
+                    "minute_length": "时间长度",
                     "weekday": {
                         "title": "星期",
                         "mon": "一",
@@ -104,6 +104,7 @@
                     },
                     "now_load_failed": "当前时间读取失败，无法保存",
                     "weekday_load_failed": "星期读取失败，无法保存",
+                    "minute_length_load_failed": "时间长度读取失败，无法保存",
                     "updated": "时间已更新"
                 }
             }
@@ -131,7 +132,6 @@
             "title": "语言",
             "use_system": "使用系统语言",
             "select": "选择语言",
-            "current": "当前语言：{value}",
             "locales": {
                 "zh_CN": "简体中文",
                 "en_US": "英语",

@@ -250,6 +250,34 @@ function currentAppearance(): { scheme: string; mode: string } {
   };
 }
 
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => unknown;
+};
+
+function revealAppearanceChange(update: () => void): void {
+  const root = document.documentElement;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  // Pick a random point inside the window and let the new theme grow from it.
+  const x = width * (0.1 + Math.random() * 0.8);
+  const y = height * (0.1 + Math.random() * 0.8);
+  const radius =
+    Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 8;
+
+  root.style.setProperty("--mode-reveal-x", `${x}px`);
+  root.style.setProperty("--mode-reveal-y", `${y}px`);
+  root.style.setProperty("--mode-reveal-radius", `${radius}px`);
+
+  const transitionDocument = document as ViewTransitionDocument;
+  if (transitionDocument.startViewTransition) {
+    transitionDocument.startViewTransition(update);
+    return;
+  }
+
+  // Fallback for webviews that do not support the View Transition API.
+  update();
+}
+
 export function applyTheme(themeId: string): string {
   // Older saved values used dark/light as a scheme; treat them as a mode now.
   if (themeId === DARK_MODE || themeId === LIGHT_MODE) {
@@ -282,7 +310,6 @@ function setupLanguageSettings(): void {
   const useSystemCheckbox = document.querySelector<HTMLInputElement>(
     "#settings-use-system-language",
   );
-  const current = document.querySelector<HTMLElement>("#settings-language-current");
   if (!select || !useSystemCheckbox) {
     return;
   }
@@ -312,11 +339,6 @@ function setupLanguageSettings(): void {
     select.disabled = useSystemLanguage;
     select.value = selected;
     refreshEnhancedSelect(select);
-    if (current) {
-      current.textContent = t("setting.language.current", {
-        value: localeLabel(selected),
-      });
-    }
   };
 
   onLocaleChange(() => {
@@ -546,9 +568,15 @@ export function setupSettings(): void {
     );
     button.classList.add("settings__theme--mode");
     button.addEventListener("click", () => {
-      applyAppearance(currentAppearance().scheme, mode.id);
-      saveMode(mode.id);
-      updateSelection();
+      if (currentAppearance().mode === mode.id) {
+        return;
+      }
+
+      revealAppearanceChange(() => {
+        applyAppearance(currentAppearance().scheme, mode.id);
+        saveMode(mode.id);
+        updateSelection();
+      });
     });
 
     modeButtons.push(button);
@@ -562,9 +590,18 @@ export function setupSettings(): void {
       "schemeId",
     );
     button.addEventListener("click", () => {
-      applyAppearance(scheme.id, currentAppearance().mode);
-      saveScheme(scheme.id);
-      updateSelection();
+      if (
+        currentAppearance().scheme === scheme.id &&
+        scheme.id !== CUSTOM_SCHEME_ID
+      ) {
+        return;
+      }
+
+      revealAppearanceChange(() => {
+        applyAppearance(scheme.id, currentAppearance().mode);
+        saveScheme(scheme.id);
+        updateSelection();
+      });
 
       if (scheme.id === CUSTOM_SCHEME_ID) {
         colorInput.value = readCustomColor();

@@ -13,6 +13,8 @@ initI18n();
 watchThemeChanges();
 
 const SLOT_COUNT = 8;
+const MIN_MINUTE_LENGTH = 1;
+const MAX_MINUTE_LENGTH = 4_294_967_295;
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -51,6 +53,11 @@ const isSourceMode = mode === "move" || mode === "copy";
 const saveHour = clampNumber(Number(params.get("saveHour") ?? "0"), 0, 23);
 const saveMinute = clampNumber(Number(params.get("saveMinute") ?? "0"), 0, 59);
 const saveWeekday = clampNumber(Number(params.get("saveWeekday") ?? "1"), 1, 7);
+const saveMinuteLength = clampNumber(
+  Number(params.get("saveMinuteLength") ?? "1000"),
+  MIN_MINUTE_LENGTH,
+  MAX_MINUTE_LENGTH,
+);
 
 const title = document.querySelector<HTMLElement>("#slot-window-title");
 const subtitle = document.querySelector<HTMLElement>("#slot-window-subtitle");
@@ -181,6 +188,7 @@ async function applySlot(targetSlot: number): Promise<void> {
               saveHour,
               saveMinute,
               saveWeekday,
+              saveMinuteLength,
               targetSlot,
             });
     if (result !== "Ok") {
@@ -220,12 +228,15 @@ async function loadSlots(): Promise<void> {
     !Number.isInteger(saveHour) ||
     !Number.isInteger(saveMinute) ||
     !Number.isInteger(saveWeekday) ||
+    !Number.isInteger(saveMinuteLength) ||
     saveHour < 0 ||
     saveHour > 23 ||
     saveMinute < 0 ||
     saveMinute > 59 ||
     saveWeekday < 1 ||
-    saveWeekday > 7
+    saveWeekday > 7 ||
+    saveMinuteLength < MIN_MINUTE_LENGTH ||
+    saveMinuteLength > MAX_MINUTE_LENGTH
   ) {
     showStatus(t("save.modify.slot_picker.missing_save"), "error");
     return;
@@ -240,10 +251,6 @@ async function loadSlots(): Promise<void> {
     showStatus(detail, "error");
   }
 }
-
-document
-  .querySelector<HTMLButtonElement>("#slot-window-close")
-  ?.addEventListener("click", () => void closeWindow());
 
 function applyModeText(): void {
   if (mode === "move") {

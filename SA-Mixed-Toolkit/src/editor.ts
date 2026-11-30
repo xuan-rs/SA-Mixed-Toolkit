@@ -31,6 +31,8 @@ const MAX_DRIVING = 1000;
 const MAX_FLYING = 1000;
 const MAX_MOTORCYCLE = 1000;
 const MAX_BICYCLE = 1000;
+const DEFAULT_MINUTE_LENGTH = 1000;
+const MAX_MINUTE_LENGTH = 4_294_967_295;
 const SLOT_WINDOW_LABEL = "save-slot-picker";
 
 type StatCommand =
@@ -107,8 +109,10 @@ let statusTimer: number | undefined;
 let currentHour = 0;
 let currentMinute = 0;
 let currentWeekday = 1;
+let currentMinuteLength = DEFAULT_MINUTE_LENGTH;
 let currentTimeState: TimeState = "loading";
 let weekdayState: TimeState = "loading";
+let minuteLengthState: TimeState = "loading";
 
 export function setupEditor(): void {
   editor = document.querySelector<HTMLElement>("#editor");
@@ -384,6 +388,24 @@ function clampTimeInput(input: HTMLInputElement | null, fallback: number): numbe
   return clamped;
 }
 
+function clampMinuteLengthInput(
+  input: HTMLInputElement | null,
+  fallback: number,
+): number {
+  const min = Number(input?.dataset.min ?? "1");
+  const max = Number(input?.dataset.max ?? String(MAX_MINUTE_LENGTH));
+  const digits = (input?.value ?? "").replace(/\D/g, "").slice(0, 10);
+  const value = digits === "" ? fallback : Number(digits);
+  const clamped = Math.min(max, Math.max(min, value));
+
+  if (input) {
+    input.value = String(clamped);
+    input.placeholder = "";
+  }
+
+  return clamped;
+}
+
 function setupTimeControls(): void {
   const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
   const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
@@ -410,6 +432,27 @@ function setupTimeControls(): void {
       } else if (input === minuteInput) {
         currentMinute = value;
       }
+    });
+  }
+
+  const minuteLengthInput = document.querySelector<HTMLInputElement>(
+    "#time-minute-length-input",
+  );
+  if (minuteLengthInput) {
+    minuteLengthInput.addEventListener("input", () => {
+      const digits = minuteLengthInput.value.replace(/\D/g, "").slice(0, 10);
+      const normalized =
+        digits === "" ? "" : String(Math.min(MAX_MINUTE_LENGTH, Number(digits)));
+      if (minuteLengthInput.value !== normalized) {
+        minuteLengthInput.value = normalized;
+      }
+    });
+
+    minuteLengthInput.addEventListener("blur", () => {
+      currentMinuteLength = clampMinuteLengthInput(
+        minuteLengthInput,
+        currentMinuteLength,
+      );
     });
   }
 
@@ -443,12 +486,19 @@ function syncTimeValuesFromInputs(): void {
     document.querySelector<HTMLInputElement>("#time-minute-input"),
     currentMinute,
   );
+  currentMinuteLength = clampMinuteLengthInput(
+    document.querySelector<HTMLInputElement>("#time-minute-length-input"),
+    currentMinuteLength,
+  );
   updateTimeDisplay();
 }
 
 function updateTimeDisplay(): void {
   const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
   const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
+  const minuteLengthInput = document.querySelector<HTMLInputElement>(
+    "#time-minute-length-input",
+  );
   const weekdayValue = document.querySelector<HTMLElement>("#time-weekday-value");
   const weekdayPrev = document.querySelector<HTMLButtonElement>("#time-weekday-prev");
   const weekdayNext = document.querySelector<HTMLButtonElement>("#time-weekday-next");
@@ -467,6 +517,12 @@ function updateTimeDisplay(): void {
   if (minuteInput) {
     minuteInput.value = currentTimeState === "ready" ? padTimePart(currentMinute) : "";
     minuteInput.placeholder = timePlaceholder;
+  }
+  if (minuteLengthInput) {
+    minuteLengthInput.value =
+      minuteLengthState === "ready" ? String(currentMinuteLength) : "";
+    minuteLengthInput.placeholder =
+      minuteLengthState === "failed" ? t("load_failed") : timePlaceholder;
   }
   if (weekdayValue) {
     weekdayValue.textContent =
@@ -510,6 +566,7 @@ export async function showEditor(): Promise<void> {
   }
   currentTimeState = "loading";
   weekdayState = "loading";
+  minuteLengthState = "loading";
   updateTimeDisplay();
 
   const requests: Promise<void>[] = FIELDS.map(async (field, index) => {
@@ -599,6 +656,35 @@ export async function showEditor(): Promise<void> {
         console.error("Failed to call get_weekday:", error);
         if (currentRequest === requestId) {
           weekdayState = "failed";
+          updateTimeDisplay();
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_minute_length");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (
+          value === null ||
+          !Number.isInteger(value) ||
+          value < 1 ||
+          value > MAX_MINUTE_LENGTH
+        ) {
+          throw new Error("Invalid get_minute_length value");
+        }
+
+        currentMinuteLength = value;
+        minuteLengthState = "ready";
+        updateTimeDisplay();
+      } catch (error) {
+        console.error("Failed to call get_minute_length:", error);
+        if (currentRequest === requestId) {
+          minuteLengthState = "failed";
           updateTimeDisplay();
         }
       }
@@ -696,6 +782,7 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
     query.set("saveHour", String(currentHour));
     query.set("saveMinute", String(currentMinute));
     query.set("saveWeekday", String(currentWeekday));
+    query.set("saveMinuteLength", String(currentMinuteLength));
 
     new WebviewWindow(SLOT_WINDOW_LABEL, {
       url: `slot-picker.html?${query.toString()}`,
@@ -763,6 +850,13 @@ async function saveEditor(): Promise<void> {
   if (weekdayState !== "ready") {
     showEditorStatus(
       t("save.modify.modify_save.time.weekday_load_failed"),
+      "error",
+    );
+    return;
+  }
+  if (minuteLengthState !== "ready") {
+    showEditorStatus(
+      t("save.modify.modify_save.time.minute_length_load_failed"),
       "error",
     );
     return;

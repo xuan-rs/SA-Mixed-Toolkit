@@ -31,7 +31,6 @@
                 "subtitle": "Click a slot to overwrite the save in it",
                 "move_subtitle": "Click a target slot to move the save (the target will be overwritten)",
                 "copy_subtitle": "Click a target slot to copy the save (the target will be overwritten)",
-                "close": "Close window",
                 "reading": "Reading slots…",
                 "missing_source": "Missing source slot information. Please reopen from the main window.",
                 "missing_save": "Missing save information. Please reopen from the main window.",
@@ -90,6 +89,7 @@
                     "now": "Current time",
                     "hour": "Hour (0-23)",
                     "minute": "Minute (0-59)",
+                    "minute_length": "Minute Length",
                     "weekday": {
                         "title": "Weekday",
                         "mon": "Mon",
@@ -104,6 +104,7 @@
                     },
                     "now_load_failed": "Failed to load the current time; cannot save",
                     "weekday_load_failed": "Failed to load the weekday; cannot save",
+                    "minute_length_load_failed": "Failed to load minute length; cannot save",
                     "updated": "Time updated"
                 }
             }
@@ -131,7 +132,6 @@
             "title": "Language",
             "use_system": "Use system language",
             "select": "Select language",
-            "current": "Current language: {value}",
             "locales": {
                 "zh_CN": "Chinese (Simplified)",
                 "en_US": "English",

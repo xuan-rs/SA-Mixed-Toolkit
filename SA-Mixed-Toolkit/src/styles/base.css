@@ -167,6 +167,39 @@
   color-scheme: light;
 }
 
+/* Display-mode switch: the new theme grows from a tiny random circle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: mode-circle-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mode-circle-reveal {
+  from {
+    clip-path: circle(0 at var(--mode-reveal-x) var(--mode-reveal-y));
+  }
+  to {
+    clip-path: circle(
+      var(--mode-reveal-radius) at var(--mode-reveal-x) var(--mode-reveal-y)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

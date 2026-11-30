@@ -14,7 +14,7 @@ use commands::stats::{
     get_lung_capacity, get_max_health, get_motorcycle, get_muscle, get_prestige, get_sex_appeal,
     get_stamina, get_wealth,
 };
-use commands::time::{get_current_time, get_weekday};
+use commands::time::{get_current_time, get_minute_length, get_weekday};
 
 pub fn run() {
     tauri::Builder::default()
@@ -46,6 +46,7 @@ pub fn run() {
             get_bicycle,
             get_current_time,
             get_weekday,
+            get_minute_length,
             color_scheme,
             get_color_scheme,
             get_language_settings,

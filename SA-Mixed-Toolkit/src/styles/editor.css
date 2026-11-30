@@ -680,7 +680,7 @@
 }
 
 .editor__option-row--time {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 10px;
 }
 
@@ -708,6 +708,18 @@
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+.editor__minute-length-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.editor__minute-length-input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
 .editor__weekday-control {

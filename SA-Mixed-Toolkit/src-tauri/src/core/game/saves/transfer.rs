@@ -158,9 +158,9 @@ mod tests {
             std::process::id(),
             unique
         ));
-        // Keep block markers clear of the title field so metadata writes do not erase them.
-        const BLOCK_STRIDE: usize = 128;
-        let mut data = vec![0u8; 4096];
+        // Keep block markers clear of metadata fields so writes do not erase them.
+        const BLOCK_STRIDE: usize = 256;
+        let mut data = vec![0u8; 8192];
         data[120] = 42;
         for index in 0..=16 {
             let start = index * BLOCK_STRIDE;
@@ -197,6 +197,9 @@ mod tests {
         data[sex_appeal_offset..sex_appeal_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
         let gambling_offset = 16 * BLOCK_STRIDE + 5 + 81 * 4;
         data[gambling_offset..gambling_offset + 4].copy_from_slice(&1.0f32.to_le_bytes());
+        let minute_length_offset = 5 + 0x7c;
+        data[minute_length_offset..minute_length_offset + 4]
+            .copy_from_slice(&1000u32.to_le_bytes());
         std::fs::write(&source, &data).unwrap();
 
         save_to_slot(
@@ -220,6 +223,7 @@ mod tests {
                 flying: Some(710),
                 motorcycle: Some(720),
                 bicycle: Some(730),
+                minute_length: Some(6000),
                 ..Default::default()
             },
         )
@@ -234,6 +238,14 @@ mod tests {
                     .unwrap()
             ),
             654_321
+        );
+        assert_eq!(
+            u32::from_le_bytes(
+                result[minute_length_offset..minute_length_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            6000
         );
         assert_eq!(
             f32::from_le_bytes(

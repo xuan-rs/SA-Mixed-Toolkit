@@ -31,7 +31,6 @@
                 "subtitle": "Haz clic en una ranura para sobrescribir la partida",
                 "move_subtitle": "Haz clic en la ranura de destino para mover la partida (se sobrescribirá)",
                 "copy_subtitle": "Haz clic en la ranura de destino para copiar la partida (se sobrescribirá)",
-                "close": "Cerrar ventana",
                 "reading": "Leyendo ranuras…",
                 "missing_source": "Faltan datos de la ranura de origen. Vuelve a abrir desde la ventana principal.",
                 "missing_save": "Faltan datos de la partida. Vuelve a abrir desde la ventana principal.",
@@ -90,6 +89,7 @@
                     "now": "Hora actual",
                     "hour": "Hora (0-23)",
                     "minute": "Minuto (0-59)",
+                    "minute_length": "Duración del minuto",
                     "weekday": {
                         "title": "Día de la semana",
                         "mon": "Lun",
@@ -104,6 +104,7 @@
                     },
                     "now_load_failed": "No se pudo cargar la hora actual; no se puede guardar",
                     "weekday_load_failed": "No se pudo cargar el día de la semana; no se puede guardar",
+                    "minute_length_load_failed": "No se pudo cargar la duración del minuto; no se puede guardar",
                     "updated": "Hora actualizada"
                 }
             }
@@ -131,7 +132,6 @@
             "title": "Idioma",
             "use_system": "Usar el idioma del sistema",
             "select": "Seleccionar idioma",
-            "current": "Idioma actual: {value}",
             "locales": {
                 "zh_CN": "Chino (simplificado)",
                 "en_US": "Inglés",

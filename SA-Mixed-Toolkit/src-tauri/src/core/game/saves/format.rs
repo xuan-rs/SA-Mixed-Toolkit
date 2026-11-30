@@ -129,6 +129,7 @@ pub struct SaveStats {
     pub flying: Option<u32>,
     pub motorcycle: Option<u32>,
     pub bicycle: Option<u32>,
+    pub minute_length: Option<u32>,
     pub hour: Option<u8>,
     pub minute: Option<u8>,
     pub weekday: Option<u8>,
@@ -180,6 +181,9 @@ impl SaveStats {
         }
         if let Some(value) = self.bicycle {
             stats::set_bicycle(data, value)?;
+        }
+        if let Some(value) = self.minute_length {
+            time::set_minute_length(data, value)?;
         }
         if let Some(value) = self.hour {
             time::set_hour(data, value)?;
