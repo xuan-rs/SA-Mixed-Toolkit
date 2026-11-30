@@ -119,6 +119,11 @@
         "light": "Light",
         "dark": "Dark",
         "custom_color": "Custom color",
+        "pointer_shadow": {
+            "title": "Pointer shadow",
+            "size": "Size",
+            "strength": "Strength"
+        },
         "schemes": {
             "aurora": "Nebula blue",
             "mint": "Mint green",

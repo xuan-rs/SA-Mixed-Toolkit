@@ -1,8 +1,40 @@
 use std::fs;
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::env;
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct PointerShadowSettings {
+    pub size: u16,
+    pub strength: u8,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AppearanceSettings {
+    pub scheme: String,
+    pub mode: String,
+}
+
+impl Default for AppearanceSettings {
+    fn default() -> Self {
+        Self {
+            scheme: String::from("violet"),
+            mode: String::from("light"),
+        }
+    }
+}
+
+impl Default for PointerShadowSettings {
+    fn default() -> Self {
+        Self {
+            size: 120,
+            strength: 10,
+        }
+    }
+}
 
 fn validate_rgb(rgb: [i16; 3]) -> Result<(), String> {
     if rgb.iter().all(|channel| (0..=255).contains(channel)) {
@@ -10,6 +42,35 @@ fn validate_rgb(rgb: [i16; 3]) -> Result<(), String> {
     } else {
         Err(String::from("Color channels must be between 0 and 255"))
     }
+}
+
+fn validate_pointer_shadow(settings: PointerShadowSettings) -> Result<(), String> {
+    if !(40..=400).contains(&settings.size) {
+        return Err(String::from(
+            "Pointer shadow size must be between 40 and 400",
+        ));
+    }
+    if settings.strength > 100 {
+        return Err(String::from(
+            "Pointer shadow strength must be between 0 and 100",
+        ));
+    }
+
+    Ok(())
+}
+
+fn validate_appearance(settings: &AppearanceSettings) -> Result<(), String> {
+    if !matches!(
+        settings.scheme.as_str(),
+        "aurora" | "mint" | "sunset" | "rose" | "violet" | "ocean"
+    ) {
+        return Err(String::from("Invalid appearance color scheme"));
+    }
+    if !matches!(settings.mode.as_str(), "light" | "dark") {
+        return Err(String::from("Invalid appearance display mode"));
+    }
+
+    Ok(())
 }
 
 pub(crate) fn read_config() -> Result<Value, String> {
@@ -82,4 +143,124 @@ pub fn get_color_scheme() -> Result<Option<[i16; 3]>, String> {
 
     validate_rgb(rgb)?;
     Ok(Some(rgb))
+}
+
+pub fn get_pointer_shadow_settings() -> Result<Option<PointerShadowSettings>, String> {
+    let config = read_config()?;
+    let object = config
+        .as_object()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    let Some(value) = object.get("pointer_shadow") else {
+        return Ok(None);
+    };
+
+    let settings = serde_json::from_value::<PointerShadowSettings>(value.clone())
+        .map_err(|error| format!("Failed to parse pointer_shadow settings: {error}"))?;
+    validate_pointer_shadow(settings)?;
+    Ok(Some(settings))
+}
+
+pub fn set_pointer_shadow_settings(
+    size: u16,
+    strength: u8,
+) -> Result<PointerShadowSettings, String> {
+    let settings = PointerShadowSettings { size, strength };
+    validate_pointer_shadow(settings)?;
+
+    let mut config = read_config()?;
+    let object = config
+        .as_object_mut()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    object.insert(
+        String::from("pointer_shadow"),
+        json!({
+            "size": settings.size,
+            "strength": settings.strength,
+        }),
+    );
+    write_config(&config)?;
+    Ok(settings)
+}
+
+pub fn get_appearance_settings() -> Result<Option<AppearanceSettings>, String> {
+    let config = read_config()?;
+    let object = config
+        .as_object()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    let Some(value) = object.get("appearance") else {
+        return Ok(None);
+    };
+
+    let settings = serde_json::from_value::<AppearanceSettings>(value.clone())
+        .map_err(|error| format!("Failed to parse appearance settings: {error}"))?;
+    validate_appearance(&settings)?;
+    Ok(Some(settings))
+}
+
+pub fn set_appearance_settings(scheme: String, mode: String) -> Result<AppearanceSettings, String> {
+    let settings = AppearanceSettings { scheme, mode };
+    validate_appearance(&settings)?;
+
+    let mut config = read_config()?;
+    let object = config
+        .as_object_mut()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    object.insert(
+        String::from("appearance"),
+        json!({
+            "scheme": settings.scheme,
+            "mode": settings.mode,
+        }),
+    );
+    write_config(&config)?;
+    Ok(settings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_pointer_shadow_settings() {
+        assert!(validate_pointer_shadow(PointerShadowSettings::default()).is_ok());
+        assert!(
+            validate_pointer_shadow(PointerShadowSettings {
+                size: 39,
+                strength: 10,
+            })
+            .is_err()
+        );
+        assert!(
+            validate_pointer_shadow(PointerShadowSettings {
+                size: 120,
+                strength: 101,
+            })
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn validates_appearance_settings() {
+        assert!(
+            validate_appearance(&AppearanceSettings {
+                scheme: String::from("ocean"),
+                mode: String::from("dark"),
+            })
+            .is_ok()
+        );
+        assert!(
+            validate_appearance(&AppearanceSettings {
+                scheme: String::from("custom"),
+                mode: String::from("dark"),
+            })
+            .is_err()
+        );
+        assert!(
+            validate_appearance(&AppearanceSettings {
+                scheme: String::from("violet"),
+                mode: String::from("system"),
+            })
+            .is_err()
+        );
+    }
 }

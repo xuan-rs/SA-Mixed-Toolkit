@@ -119,6 +119,11 @@
         "light": "लाइट",
         "dark": "डार्क",
         "custom_color": "कस्टम रंग",
+        "pointer_shadow": {
+            "title": "पॉइंटर शैडो",
+            "size": "आकार",
+            "strength": "तीव्रता"
+        },
         "schemes": {
             "aurora": "नेबुला नीला",
             "mint": "मेंटो हरा",

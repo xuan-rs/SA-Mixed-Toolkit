@@ -119,6 +119,11 @@
         "light": "浅色",
         "dark": "深色",
         "custom_color": "自定义配色颜色",
+        "pointer_shadow": {
+            "title": "鼠标阴影",
+            "size": "大小",
+            "strength": "力度"
+        },
         "schemes": {
             "aurora": "星云蓝",
             "mint": "薄荷绿",

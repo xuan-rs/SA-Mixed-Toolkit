@@ -119,6 +119,11 @@
         "light": "Claro",
         "dark": "Oscuro",
         "custom_color": "Color personalizado",
+        "pointer_shadow": {
+            "title": "Sombra del puntero",
+            "size": "Tamaño",
+            "strength": "Intensidad"
+        },
         "schemes": {
             "aurora": "Azul nebulosa",
             "mint": "Verde menta",

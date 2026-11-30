@@ -186,6 +186,51 @@
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
 }
 
+.settings__shadow-size {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.settings__shadow-size-control {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.settings__shadow-size-input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 36px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings__shadow-size-input:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
+}
+
+.settings__shadow-size-unit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .settings__select-field.editor__field {
   width: 100%;
   max-width: none;

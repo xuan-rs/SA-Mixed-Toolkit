@@ -3,7 +3,10 @@
 mod commands;
 mod core;
 
-use commands::config::{color_scheme, get_color_scheme};
+use commands::config::{
+    color_scheme, get_appearance_settings, get_color_scheme, get_pointer_shadow_settings,
+    set_appearance_settings, set_pointer_shadow_settings,
+};
 use commands::language::{get_language_settings, get_system_language, set_language_settings};
 use commands::saves::{
     copy_save, delete_save, get_save_slots, get_saves_name, move_save, save_modify,
@@ -49,6 +52,10 @@ pub fn run() {
             get_minute_length,
             color_scheme,
             get_color_scheme,
+            get_pointer_shadow_settings,
+            set_pointer_shadow_settings,
+            get_appearance_settings,
+            set_appearance_settings,
             get_language_settings,
             set_language_settings,
             get_system_language,

@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { emit, listen } from "@tauri-apps/api/event";
+import { APPEARANCE_SETTINGS_CHANGED_EVENT } from "./events";
 import {
   AVAILABLE_LOCALES,
   isLocaleId,
@@ -14,6 +16,14 @@ import { enhanceSelect, refreshEnhancedSelect } from "./select";
 const SCHEME_STORAGE_KEY = "sa-mixed-toolkit-theme";
 const MODE_STORAGE_KEY = "sa-mixed-toolkit-mode";
 const CUSTOM_COLOR_KEY = "sa-mixed-toolkit-custom-color";
+const LEGACY_POINTER_SHADOW_STORAGE_KEY = "sa-mixed-toolkit-pointer-shadow";
+const LEGACY_POINTER_SHADOW_STRENGTH_STORAGE_KEY =
+  "sa-mixed-toolkit-pointer-shadow-strength";
+const DEFAULT_POINTER_SHADOW_SIZE = 120;
+const MIN_POINTER_SHADOW_SIZE = 40;
+const MAX_POINTER_SHADOW_SIZE = 400;
+const DEFAULT_POINTER_SHADOW_STRENGTH = 10;
+const MAX_POINTER_SHADOW_STRENGTH = 100;
 const DEFAULT_SCHEME = "violet";
 const DEFAULT_MODE = "light";
 const CUSTOM_SCHEME_ID = "custom";
@@ -30,6 +40,28 @@ const MODE_BORDER_STRONG: Record<string, string> = {
 };
 
 type RGB = [number, number, number];
+
+interface PointerShadowSettings {
+  size: number;
+  strength: number;
+}
+
+interface AppearanceSettings {
+  scheme: string;
+  mode: string;
+}
+
+const DEFAULT_POINTER_SHADOW_SETTINGS: PointerShadowSettings = {
+  size: DEFAULT_POINTER_SHADOW_SIZE,
+  strength: DEFAULT_POINTER_SHADOW_STRENGTH,
+};
+
+let savedAppearanceSettings: AppearanceSettings = {
+  scheme: DEFAULT_SCHEME,
+  mode: DEFAULT_MODE,
+};
+let appearanceLoaded = false;
+let appearanceSaveQueue = Promise.resolve();
 
 const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
@@ -184,6 +216,52 @@ function readCustomColor(): string {
   return normalizeColor(readStored(CUSTOM_COLOR_KEY));
 }
 
+function readLegacyPointerShadowSize(): number {
+  const stored = readStored(LEGACY_POINTER_SHADOW_STORAGE_KEY);
+  if (stored === "large") {
+    return 180;
+  }
+  if (stored === null) {
+    return DEFAULT_POINTER_SHADOW_SIZE;
+  }
+
+  const value = Number(stored);
+  return Number.isFinite(value) &&
+    value >= MIN_POINTER_SHADOW_SIZE &&
+    value <= MAX_POINTER_SHADOW_SIZE
+    ? Math.round(value)
+    : DEFAULT_POINTER_SHADOW_SIZE;
+}
+
+function readLegacyPointerShadowStrength(): number {
+  const stored = readStored(LEGACY_POINTER_SHADOW_STRENGTH_STORAGE_KEY);
+  if (stored === null) {
+    return DEFAULT_POINTER_SHADOW_STRENGTH;
+  }
+
+  const value = Number(stored);
+  return Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_POINTER_SHADOW_STRENGTH
+    ? Math.round(value)
+    : DEFAULT_POINTER_SHADOW_STRENGTH;
+}
+
+function removeStored(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    console.error(`Failed to remove legacy setting ${key}:`, error);
+  }
+}
+
+function readLegacyPointerShadowSettings(): PointerShadowSettings {
+  return {
+    size: readLegacyPointerShadowSize(),
+    strength: readLegacyPointerShadowStrength(),
+  };
+}
+
 function clearCustomAccent(): void {
   const root = document.documentElement;
   for (const name of CUSTOM_VARIABLES) {
@@ -288,7 +366,83 @@ export function applyTheme(themeId: string): string {
 }
 
 export function applySavedTheme(): string {
+  if (isTauri() && appearanceLoaded) {
+    const scheme =
+      readStored(SCHEME_STORAGE_KEY) === CUSTOM_SCHEME_ID
+        ? CUSTOM_SCHEME_ID
+        : savedAppearanceSettings.scheme;
+    return applyAppearance(scheme, savedAppearanceSettings.mode);
+  }
+
   return applyAppearance(readSavedScheme(), readSavedMode());
+}
+
+function persistAppearanceSettings(): void {
+  if (!isTauri()) {
+    if (readStored(SCHEME_STORAGE_KEY) !== CUSTOM_SCHEME_ID) {
+      writeStored(SCHEME_STORAGE_KEY, savedAppearanceSettings.scheme);
+    }
+    writeStored(MODE_STORAGE_KEY, savedAppearanceSettings.mode);
+    return;
+  }
+
+  const snapshot = { ...savedAppearanceSettings };
+  appearanceSaveQueue = appearanceSaveQueue.then(async () => {
+    try {
+      savedAppearanceSettings = await invoke<AppearanceSettings>(
+        "set_appearance_settings",
+        { scheme: snapshot.scheme, mode: snapshot.mode },
+      );
+      appearanceLoaded = true;
+      await emit(APPEARANCE_SETTINGS_CHANGED_EVENT);
+    } catch (error) {
+      console.error("Failed to save appearance settings:", error);
+    }
+  });
+}
+
+async function loadAppearanceSettings(): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+
+  const legacyScheme = readStored(SCHEME_STORAGE_KEY);
+  const customSelected = legacyScheme === CUSTOM_SCHEME_ID;
+  try {
+    const stored = await invoke<AppearanceSettings | null>(
+      "get_appearance_settings",
+    );
+    if (stored) {
+      savedAppearanceSettings = {
+        scheme: normalizeScheme(stored.scheme),
+        mode: normalizeMode(stored.mode),
+      };
+    } else {
+      savedAppearanceSettings = {
+        scheme: customSelected
+          ? DEFAULT_SCHEME
+          : normalizeScheme(legacyScheme),
+        mode: normalizeMode(readSavedMode()),
+      };
+      savedAppearanceSettings = await invoke<AppearanceSettings>(
+        "set_appearance_settings",
+        {
+          scheme: savedAppearanceSettings.scheme,
+          mode: savedAppearanceSettings.mode,
+        },
+      );
+      await emit(APPEARANCE_SETTINGS_CHANGED_EVENT);
+    }
+
+    appearanceLoaded = true;
+    removeStored(MODE_STORAGE_KEY);
+    if (!customSelected) {
+      removeStored(SCHEME_STORAGE_KEY);
+    }
+    applySavedTheme();
+  } catch (error) {
+    console.error("Failed to load appearance settings:", error);
+  }
 }
 
 // Secondary windows do not render the settings page, but still follow the saved appearance.
@@ -303,6 +457,15 @@ export function watchThemeChanges(): void {
       applySavedTheme();
     }
   });
+
+  if (isTauri()) {
+    void listen(APPEARANCE_SETTINGS_CHANGED_EVENT, () => {
+      void loadAppearanceSettings();
+    }).catch((error) =>
+      console.error("Failed to listen for appearance changes:", error),
+    );
+    void loadAppearanceSettings();
+  }
 }
 
 function setupLanguageSettings(): void {
@@ -355,7 +518,14 @@ function setupLanguageSettings(): void {
 
   const persist = async (): Promise<void> => {
     const useSystemLanguage = useSystemCheckbox.checked;
-    const selected: LocaleId = isLocaleId(select.value) ? select.value : locale();
+    const selected: LocaleId = useSystemLanguage
+      ? resolvedLocale({
+          ...backendSettings,
+          use_system: true,
+        })
+      : isLocaleId(select.value)
+        ? select.value
+        : locale();
     refresh();
 
     if (isTauri()) {
@@ -369,24 +539,24 @@ function setupLanguageSettings(): void {
         );
       } catch (error) {
         console.error("Failed to save language settings:", error);
-        setLocale(selected);
+        useSystemCheckbox.checked = backendSettings.use_system;
+        refresh();
+        setLocale(resolvedLocale(backendSettings));
         return;
       }
     } else {
       backendSettings = {
         use_system: useSystemLanguage,
         locale: selected,
-        system_locale: selected,
+        system_locale: backendSettings.system_locale,
       };
     }
 
-    setLocale(selected);
+    refresh();
+    setLocale(resolvedLocale(backendSettings));
   };
 
   useSystemCheckbox.addEventListener("change", () => {
-    if (useSystemCheckbox.checked) {
-      select.value = resolvedLocale(backendSettings);
-    }
     void persist();
   });
 
@@ -420,16 +590,161 @@ function setupLanguageSettings(): void {
   })();
 }
 
+function setupPointerShadowSettings(
+  sizeInput: HTMLInputElement,
+  strengthInput: HTMLInputElement,
+): void {
+  let settings = isTauri()
+    ? readLegacyPointerShadowSettings()
+    : { ...DEFAULT_POINTER_SHADOW_SETTINGS };
+  let saveQueue = Promise.resolve();
+
+  const apply = (): void => {
+    sizeInput.value = String(settings.size);
+    strengthInput.value = String(settings.strength);
+    document.documentElement.style.setProperty(
+      "--pointer-shadow-size",
+      `${settings.size}px`,
+    );
+    document.documentElement.style.setProperty(
+      "--pointer-shadow-strength",
+      String(settings.strength / 100),
+    );
+  };
+
+  const persist = (): void => {
+    if (!isTauri()) {
+      return;
+    }
+
+    const snapshot = { ...settings };
+    saveQueue = saveQueue.then(async () => {
+      try {
+        await invoke<PointerShadowSettings>(
+          "set_pointer_shadow_settings",
+          { size: snapshot.size, strength: snapshot.strength },
+        );
+      } catch (error) {
+        console.error("Failed to save pointer shadow settings:", error);
+      }
+    });
+  };
+
+  sizeInput.addEventListener("input", () => {
+    const value = sizeInput.valueAsNumber;
+    if (
+      Number.isFinite(value) &&
+      value >= MIN_POINTER_SHADOW_SIZE &&
+      value <= MAX_POINTER_SHADOW_SIZE
+    ) {
+      settings.size = value;
+      document.documentElement.style.setProperty(
+        "--pointer-shadow-size",
+        `${value}px`,
+      );
+    }
+  });
+  sizeInput.addEventListener("change", () => {
+    const value = sizeInput.valueAsNumber;
+    if (!Number.isFinite(value)) {
+      sizeInput.value = String(settings.size);
+      return;
+    }
+
+    settings.size = Math.max(
+      MIN_POINTER_SHADOW_SIZE,
+      Math.min(MAX_POINTER_SHADOW_SIZE, Math.round(value)),
+    );
+    apply();
+    persist();
+  });
+
+  strengthInput.addEventListener("input", () => {
+    const value = strengthInput.valueAsNumber;
+    if (
+      Number.isFinite(value) &&
+      value >= 0 &&
+      value <= MAX_POINTER_SHADOW_STRENGTH
+    ) {
+      settings.strength = value;
+      document.documentElement.style.setProperty(
+        "--pointer-shadow-strength",
+        String(value / 100),
+      );
+    }
+  });
+  strengthInput.addEventListener("change", () => {
+    const value = strengthInput.valueAsNumber;
+    if (!Number.isFinite(value)) {
+      strengthInput.value = String(settings.strength);
+      return;
+    }
+
+    settings.strength = Math.max(
+      0,
+      Math.min(MAX_POINTER_SHADOW_STRENGTH, Math.round(value)),
+    );
+    apply();
+    persist();
+  });
+
+  if (isTauri()) {
+    sizeInput.disabled = true;
+    strengthInput.disabled = true;
+    void (async () => {
+      try {
+        const stored = await invoke<PointerShadowSettings | null>(
+          "get_pointer_shadow_settings",
+        );
+        if (stored) {
+          settings = stored;
+        } else {
+          settings = await invoke<PointerShadowSettings>(
+            "set_pointer_shadow_settings",
+            { size: settings.size, strength: settings.strength },
+          );
+        }
+
+        removeStored(LEGACY_POINTER_SHADOW_STORAGE_KEY);
+        removeStored(LEGACY_POINTER_SHADOW_STRENGTH_STORAGE_KEY);
+      } catch (error) {
+        console.error("Failed to load pointer shadow settings:", error);
+      } finally {
+        apply();
+        sizeInput.disabled = false;
+        strengthInput.disabled = false;
+      }
+    })();
+  } else {
+    apply();
+  }
+}
+
 export function setupSettings(): void {
+  savedAppearanceSettings = {
+    scheme: readSavedScheme(),
+    mode: readSavedMode(),
+  };
+
   const schemeGrid = document.querySelector<HTMLElement>("#settings-themes");
   const modeGrid = document.querySelector<HTMLElement>("#settings-modes");
   if (!schemeGrid || !modeGrid) {
     return;
   }
 
-  const schemeButtons: HTMLElement[] = [];
-  const modeButtons: HTMLElement[] = [];
+  const schemeButtons: HTMLButtonElement[] = [];
+  const modeButtons: HTMLButtonElement[] = [];
+  const pointerShadowInput = document.querySelector<HTMLInputElement>(
+    "#settings-pointer-shadow-size",
+  );
+  const pointerShadowStrengthInput = document.querySelector<HTMLInputElement>(
+    "#settings-pointer-shadow-strength",
+  );
   const colorInput = document.createElement("input");
+
+  if (pointerShadowInput && pointerShadowStrengthInput) {
+    setupPointerShadowSettings(pointerShadowInput, pointerShadowStrengthInput);
+  }
 
   colorInput.type = "color";
   colorInput.className = "settings__color-input";
@@ -471,14 +786,6 @@ export function setupSettings(): void {
     }
   };
 
-  const saveScheme = (schemeId: string): void => {
-    writeStored(SCHEME_STORAGE_KEY, schemeId);
-  };
-
-  const saveMode = (modeId: string): void => {
-    writeStored(MODE_STORAGE_KEY, modeId);
-  };
-
   const persistColorScheme = (color: string): void => {
     if (!isTauri()) {
       return;
@@ -493,7 +800,7 @@ export function setupSettings(): void {
     const color = normalizeColor(colorInput.value);
 
     writeStored(CUSTOM_COLOR_KEY, color);
-    saveScheme(CUSTOM_SCHEME_ID);
+    writeStored(SCHEME_STORAGE_KEY, CUSTOM_SCHEME_ID);
     applyAppearance(CUSTOM_SCHEME_ID, currentAppearance().mode);
     updateSelection();
     persistColorScheme(color);
@@ -532,7 +839,7 @@ export function setupSettings(): void {
     option: ThemeOption,
     ariaLabel: string,
     datasetKey: "schemeId" | "modeId",
-  ): HTMLElement => {
+  ): HTMLButtonElement => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "settings__theme";
@@ -573,8 +880,9 @@ export function setupSettings(): void {
       }
 
       revealAppearanceChange(() => {
+        savedAppearanceSettings.mode = mode.id;
         applyAppearance(currentAppearance().scheme, mode.id);
-        saveMode(mode.id);
+        persistAppearanceSettings();
         updateSelection();
       });
     });
@@ -598,8 +906,16 @@ export function setupSettings(): void {
       }
 
       revealAppearanceChange(() => {
+        if (scheme.id === CUSTOM_SCHEME_ID) {
+          writeStored(SCHEME_STORAGE_KEY, CUSTOM_SCHEME_ID);
+        } else {
+          savedAppearanceSettings.scheme = scheme.id;
+          removeStored(SCHEME_STORAGE_KEY);
+        }
         applyAppearance(scheme.id, currentAppearance().mode);
-        saveScheme(scheme.id);
+        if (scheme.id !== CUSTOM_SCHEME_ID) {
+          persistAppearanceSettings();
+        }
         updateSelection();
       });
 
@@ -646,6 +962,20 @@ export function setupSettings(): void {
   updateSelection();
   loadColorScheme();
   setupLanguageSettings();
+
+  if (isTauri()) {
+    for (const button of [...schemeButtons, ...modeButtons]) {
+      button.disabled = true;
+    }
+
+    void loadAppearanceSettings().finally(() => {
+      applySavedTheme();
+      updateSelection();
+      for (const button of [...schemeButtons, ...modeButtons]) {
+        button.disabled = false;
+      }
+    });
+  }
 
   window.addEventListener("storage", (event) => {
     if (

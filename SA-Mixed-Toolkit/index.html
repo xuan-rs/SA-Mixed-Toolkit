@@ -368,6 +368,45 @@
               </div>
             </div>
           </section>
+          <section class="settings__panel">
+            <div class="settings__section">
+              <p class="content__body" data-i18n="setting.pointer_shadow.title">鼠标阴影</p>
+              <label class="settings__shadow-size">
+                <span data-i18n="setting.pointer_shadow.size">大小</span>
+                <span class="settings__shadow-size-control">
+                  <input
+                    type="number"
+                    id="settings-pointer-shadow-size"
+                    class="settings__shadow-size-input"
+                    min="40"
+                    max="400"
+                    step="1"
+                    value="120"
+                    data-i18n-aria="setting.pointer_shadow.size"
+                    aria-label="大小"
+                  />
+                  <span class="settings__shadow-size-unit" aria-hidden="true">px</span>
+                </span>
+              </label>
+              <label class="settings__shadow-size">
+                <span data-i18n="setting.pointer_shadow.strength">力度</span>
+                <span class="settings__shadow-size-control">
+                  <input
+                    type="number"
+                    id="settings-pointer-shadow-strength"
+                    class="settings__shadow-size-input"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="10"
+                    data-i18n-aria="setting.pointer_shadow.strength"
+                    aria-label="力度"
+                  />
+                  <span class="settings__shadow-size-unit" aria-hidden="true">%</span>
+                </span>
+              </label>
+            </div>
+          </section>
         </div>
       </section>
     </div>

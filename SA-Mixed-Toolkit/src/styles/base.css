@@ -49,6 +49,8 @@
   --accent-glow-2: rgba(168, 132, 255, 0.18);
   --save-bg: #ffffff;
   --save-text: #3b5bdb;
+  --pointer-shadow-size: 120px;
+  --pointer-shadow-strength: 0.1;
 
   font-family: Inter, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   font-size: 14px;

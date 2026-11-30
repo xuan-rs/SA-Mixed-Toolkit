@@ -71,8 +71,8 @@
   z-index: 0;
   border-radius: inherit;
   background: radial-gradient(
-    120px circle at var(--pointer-x) var(--pointer-y),
-    rgba(var(--accent-rgb), 0.1),
+    var(--pointer-shadow-size) circle at var(--pointer-x) var(--pointer-y),
+    rgba(var(--accent-rgb), var(--pointer-shadow-strength)),
     transparent 70%
   );
   opacity: 0;
