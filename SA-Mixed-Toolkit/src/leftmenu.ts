@@ -228,7 +228,7 @@ function setupNavigation(sidebar: HTMLElement): void {
 
     showEntries(["root", "settings"]);
     setHidden(settingsView, true);
-    setItemState(folderButton, true, false);
+    setItemState(folderButton, false, false);
     setItemState(fileButton, false, false);
     setItemState(backButton, false, false);
     setItemState(settingsButton, false, false);
