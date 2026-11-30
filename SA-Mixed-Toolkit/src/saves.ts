@@ -28,6 +28,9 @@ const state: SavesState = {
 };
 
 let requestId = 0;
+let savesLoaded = false;
+let savesNeedRefresh = false;
+let savesLoadPromise: Promise<void> | null = null;
 let moveWindowOpening = false;
 const SLOT_WINDOW_LABEL = "save-slot-picker";
 let errorHideTimer: number | undefined;
@@ -59,11 +62,25 @@ export function setupSaves(): void {
 
   if ("__TAURI_INTERNALS__" in window) {
     void listen(SAVES_CHANGED_EVENT, () => {
-      if (!document.querySelector<HTMLElement>("#content")?.hidden) {
+      if (document.querySelector<HTMLElement>("#content")?.hidden) {
+        savesNeedRefresh = true;
+      } else {
         void loadSaves();
       }
     }).catch((error) => console.error("Failed to listen for saves changes:", error));
   }
+}
+
+export function ensureSavesLoaded(): Promise<void> {
+  if (savesLoaded && !savesNeedRefresh) {
+    return Promise.resolve();
+  }
+  if (!savesLoadPromise) {
+    savesLoadPromise = loadSaves().finally(() => {
+      savesLoadPromise = null;
+    });
+  }
+  return savesLoadPromise;
 }
 
 function refreshIcon(button: HTMLButtonElement): HTMLElement | null {
@@ -172,6 +189,8 @@ export async function loadSaves(): Promise<void> {
 
     state.entries = Array.isArray(entries) ? entries : [];
     state.status = "ready";
+    savesLoaded = true;
+    savesNeedRefresh = false;
     if (
       state.selected !== null &&
       !state.entries.some((entry) => entry.saveId === state.selected)
@@ -185,6 +204,7 @@ export async function loadSaves(): Promise<void> {
 
     state.entries = [];
     state.status = "error";
+    savesLoaded = false;
     const detail = error instanceof Error ? error.message : String(error);
     const hint =
       "__TAURI_INTERNALS__" in window

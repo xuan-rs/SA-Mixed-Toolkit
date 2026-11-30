@@ -1,4 +1,4 @@
-import { loadSaves } from "./saves";
+import { ensureSavesLoaded } from "./saves";
 import { closeEditor } from "./editor";
 
 const TILT_RADIUS = 220;
@@ -149,6 +149,7 @@ function setupNavigation(sidebar: HTMLElement): void {
   };
 
   let view: View = "root";
+  let activePage: "saves" | "settings" | null = null;
 
   const setHidden = (element: HTMLElement | null, hidden: boolean): void => {
     if (element) {
@@ -202,17 +203,13 @@ function setupNavigation(sidebar: HTMLElement): void {
 
   const showView = (next: View): void => {
     view = next;
-    closeEditor();
-    setHidden(content, true);
-    setHidden(editor, true);
 
     if (next === "folder") {
       showEntries(["back", "folder"]);
-      setHidden(settingsView, true);
       setItemState(folderButton, false, false);
-      setItemState(fileButton, false, false);
+      setItemState(fileButton, activePage === "saves", activePage === "saves");
       setItemState(backButton, false, false);
-      setItemState(settingsButton, false, false);
+      setItemState(settingsButton, activePage === "settings", activePage === "settings");
       return;
     }
 
@@ -221,17 +218,15 @@ function setupNavigation(sidebar: HTMLElement): void {
       setItemState(folderButton, false, false);
       setItemState(fileButton, false, false);
       setItemState(backButton, false, false);
-      setItemState(settingsButton, true, true);
-      showWithEnter(settingsView);
+      setItemState(settingsButton, activePage === "settings", activePage === "settings");
       return;
     }
 
     showEntries(["root", "settings"]);
-    setHidden(settingsView, true);
     setItemState(folderButton, false, false);
     setItemState(fileButton, false, false);
     setItemState(backButton, false, false);
-    setItemState(settingsButton, false, false);
+    setItemState(settingsButton, activePage === "settings", activePage === "settings");
   };
 
   folderButton?.addEventListener("click", () => {
@@ -247,12 +242,20 @@ function setupNavigation(sidebar: HTMLElement): void {
       return;
     }
 
-    if (content.hidden) {
-      showWithEnter(content, 320);
-      setItemState(fileButton, true, true);
+    if (editor && !editor.hidden) {
+      closeEditor(false, false);
     }
 
-    void loadSaves();
+    activePage = "saves";
+    setHidden(editor, true);
+    setHidden(settingsView, true);
+    if (content.hidden) {
+      showWithEnter(content, 320);
+    }
+
+    setItemState(fileButton, true, true);
+    setItemState(settingsButton, false, false);
+    void ensureSavesLoaded();
   });
 
   backButton?.addEventListener("click", () => {
@@ -264,10 +267,20 @@ function setupNavigation(sidebar: HTMLElement): void {
   });
 
   settingsButton?.addEventListener("click", () => {
-    if (view === "settings") {
+    if (activePage === "settings") {
+      showView("settings");
       return;
     }
 
+    if (editor && !editor.hidden) {
+      closeEditor(false, false);
+    }
+
+    activePage = "settings";
+    setHidden(content, true);
+    setHidden(editor, true);
     showView("settings");
+    setItemState(settingsButton, true, true);
+    showWithEnter(settingsView);
   });
 }

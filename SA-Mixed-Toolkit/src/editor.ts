@@ -139,7 +139,7 @@ export function setupEditor(): void {
 
   document
     .querySelector<HTMLButtonElement>("#editor-back")
-    ?.addEventListener("click", closeEditor);
+    ?.addEventListener("click", () => closeEditor());
 
   saveButton?.addEventListener("click", () => void saveEditor());
 
@@ -865,7 +865,7 @@ async function saveEditor(): Promise<void> {
   await openSlotWindow(saveName, saveVersion);
 }
 
-export function closeEditor(): void {
+export function closeEditor(notifySaves = true, animate = true): void {
   if (!editor || !selection || editor.hidden) {
     return;
   }
@@ -879,7 +879,13 @@ export function closeEditor(): void {
   hideEditorStatus();
   editor.hidden = true;
   selection.hidden = false;
-  selection.classList.add("is-entering");
-  window.setTimeout(() => selection?.classList.remove("is-entering"), 280);
-  document.dispatchEvent(new CustomEvent(EDITOR_CLOSED_EVENT));
+  if (animate) {
+    selection.classList.add("is-entering");
+    window.setTimeout(() => selection?.classList.remove("is-entering"), 280);
+  } else {
+    selection.classList.remove("is-entering");
+  }
+  if (notifySaves) {
+    document.dispatchEvent(new CustomEvent(EDITOR_CLOSED_EVENT));
+  }
 }
