@@ -1,6 +1,6 @@
 [package]
 name = "sa-mixed-toolkit"
-version = "0.0.1"
+version = "0.0.3-alpha.1"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
