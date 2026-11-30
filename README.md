@@ -6,7 +6,7 @@ A hybrid toolkit for GTA: San Andreas.
 
 - Save game editing (up to 8 slots)
 - Multi-language support: zh-CN / en-US / es-ES / hi-IN
-- [Beautiful UI](SA-Mixed-Toolkit/docs/images/ui_example.png) with light/dark modes and custom colors
+- [Beautiful UI](docs/images/ui_example.png) with light/dark modes and custom colors
 - Lightweight footprint (Tauri)
 
 ## Platform Support
@@ -30,4 +30,4 @@ A hybrid toolkit for GTA: San Andreas.
 
 ## Edit or Debug
 
-- [Build & Run](SA-Mixed-Toolkit/README.md)
+- [Build & Run](docs/source_code.md)
