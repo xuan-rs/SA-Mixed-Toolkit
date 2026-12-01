@@ -6,7 +6,8 @@ use serde_json::{Value, json};
 use super::config;
 
 pub const LANGUAGES: [&str; 4] = ["zh_CN", "en_US", "es_ES", "hi_IN"];
-pub const DEFAULT_LOCALE: &str = "zh_CN";
+pub const DEFAULT_LOCALE: &str = "en_US";
+const SYSTEM_FALLBACK_LOCALE: &str = DEFAULT_LOCALE;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LanguageSettings {
@@ -38,7 +39,7 @@ fn locale_from_lang_id(lang_id: u16) -> String {
         0x09 => "en_US", // English
         0x0a => "es_ES", // Spanish
         0x39 => "hi_IN", // Hindi
-        _ => DEFAULT_LOCALE,
+        _ => SYSTEM_FALLBACK_LOCALE,
     };
     locale.to_string()
 }
@@ -52,7 +53,14 @@ pub fn system_locale() -> String {
     }
     #[cfg(not(windows))]
     {
-        DEFAULT_LOCALE.to_string()
+        SYSTEM_FALLBACK_LOCALE.to_string()
+    }
+}
+
+fn default_settings() -> LanguageSettings {
+    LanguageSettings {
+        use_system: true,
+        locale: system_locale(),
     }
 }
 
@@ -61,12 +69,7 @@ pub fn system_locale() -> String {
 pub fn settings() -> Result<LanguageSettings, String> {
     let config = config::read_config()?;
     let language = match config.get("language") {
-        None => {
-            return Ok(LanguageSettings {
-                use_system: true,
-                locale: DEFAULT_LOCALE.to_string(),
-            });
-        }
+        None => return Ok(default_settings()),
         Some(value) => value,
     };
 
@@ -81,7 +84,7 @@ pub fn settings() -> Result<LanguageSettings, String> {
         .get("locale")
         .and_then(Value::as_str)
         .map(normalize_locale)
-        .unwrap_or_else(|| DEFAULT_LOCALE.to_string());
+        .unwrap_or_else(system_locale);
 
     Ok(LanguageSettings { use_system, locale })
 }
@@ -120,12 +123,26 @@ mod tests {
         assert_eq!(locale_from_lang_id(0x0409), "en_US");
         assert_eq!(locale_from_lang_id(0x0c0a), "es_ES");
         assert_eq!(locale_from_lang_id(0x0439), "hi_IN");
-        assert_eq!(locale_from_lang_id(0x0407), DEFAULT_LOCALE);
+        assert_eq!(locale_from_lang_id(0x0407), SYSTEM_FALLBACK_LOCALE);
     }
 
     #[test]
     fn normalizes_supported_locales() {
         assert_eq!(normalize_locale("en_US"), "en_US");
         assert_eq!(normalize_locale("fr_FR"), DEFAULT_LOCALE);
+    }
+
+    #[test]
+    fn english_is_the_manual_and_system_fallback() {
+        assert_eq!(DEFAULT_LOCALE, "en_US");
+        assert_eq!(SYSTEM_FALLBACK_LOCALE, "en_US");
+        assert_eq!(locale_from_lang_id(0x0407), "en_US");
+    }
+
+    #[test]
+    fn default_dropdown_locale_uses_the_system_language() {
+        let settings = default_settings();
+        assert_eq!(settings.locale, system_locale());
+        assert!(settings.use_system);
     }
 }

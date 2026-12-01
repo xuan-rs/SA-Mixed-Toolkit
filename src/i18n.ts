@@ -22,7 +22,7 @@ export const AVAILABLE_LOCALES: readonly LocaleId[] = [
 ] as const;
 
 const STORAGE_KEY = "sa-mixed-toolkit-language";
-const DEFAULT_LOCALE: LocaleId = "zh_CN";
+const DEFAULT_LOCALE: LocaleId = "en_US";
 export const I18N_CHANGE_EVENT = "sa-mixed-toolkit:i18n-change";
 
 let activeLocale: LocaleId = DEFAULT_LOCALE;
@@ -51,13 +51,21 @@ function detectLocale(): LocaleId {
     return stored;
   }
 
-  // Default to Chinese. The other dictionaries are available through an
-  // explicit `?lang=` override or the saved localStorage preference.
+  // Follow the browser's system locale when a supported dictionary exists.
   const navigatorLocale = (window.navigator.language ?? "")
     .replace("-", "_")
     .toLowerCase();
   if (navigatorLocale.startsWith("zh") || navigatorLocale.startsWith("yue")) {
     return "zh_CN";
+  }
+  if (navigatorLocale.startsWith("es")) {
+    return "es_ES";
+  }
+  if (navigatorLocale.startsWith("hi")) {
+    return "hi_IN";
+  }
+  if (navigatorLocale.startsWith("en")) {
+    return "en_US";
   }
 
   return DEFAULT_LOCALE;
