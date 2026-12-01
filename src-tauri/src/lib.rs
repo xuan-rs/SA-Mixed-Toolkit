@@ -19,7 +19,7 @@ use commands::stats::{
     get_prestige, get_sex_appeal, get_stamina, get_wealth,
 };
 use commands::time::get_time_state;
-use commands::world::{get_cheated, get_weather};
+use commands::world::{get_cheated, get_times_cheated, get_weather};
 
 pub fn run() {
     tauri::Builder::default()
@@ -53,6 +53,7 @@ pub fn run() {
             get_time_state,
             get_weather,
             get_cheated,
+            get_times_cheated,
             color_scheme,
             get_color_scheme,
             get_pointer_shadow_settings,

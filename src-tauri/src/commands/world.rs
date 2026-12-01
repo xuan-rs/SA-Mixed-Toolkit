@@ -1,5 +1,5 @@
-// Tauri commands exposing world state and the cheat history flag.
-// 向前端暴露世界状态与作弊历史标记的读取命令。
+// Tauri commands exposing world state and cheat-history fields.
+// 向前端暴露世界状态与作弊历史字段的读取命令。
 
 use std::path::Path;
 
@@ -21,4 +21,10 @@ pub fn get_weather() -> Option<weather::WeatherState> {
 pub fn get_cheated() -> Option<bool> {
     let save_path = current_save_path()?;
     cheat::cheated(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_times_cheated() -> Option<u32> {
+    let save_path = current_save_path()?;
+    cheat::times_cheated(Path::new(&save_path))
 }

@@ -39,7 +39,8 @@
         "missing_bicycle": "No se encontró el bloque de habilidad de bicicleta en la partida",
         "missing_weather": "No se encontró el bloque de datos del clima en la partida",
         "invalid_weather": "ID de clima no válido",
-        "missing_cheat": "No se encontró el bloque del indicador de trampas en la partida"
+        "missing_cheat": "No se encontró el bloque del indicador de trampas en la partida",
+        "missing_cheat_count": "No se encontró el bloque del recuento de trampas en la partida"
     },
     "save": {
         "title": "Partidas",
@@ -198,6 +199,7 @@
                 "cheat": {
                     "title": "Trampas",
                     "ever": "¿Alguna vez usó trampas?",
+                    "times": "Veces que se ha hecho trampa",
                     "yes": "Sí",
                     "no": "No",
                     "load_failed": "No se pudo leer el indicador de trampas; no se puede guardar"

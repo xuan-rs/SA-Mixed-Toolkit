@@ -686,6 +686,10 @@
   column-gap: 8px;
 }
 
+.editor__option-row--plain .editor__option-number {
+  width: 100%;
+}
+
 .editor__time-editor {
   display: grid;
   gap: 14px;

@@ -23,7 +23,8 @@ const FIELDS = [
 ] as const;
 
 const MAX_WEALTH = 999_999_999;
-const MAX_DISPLAYED_WEALTH = 4_294_967_295;
+const MAX_DISPLAYED_WEALTH = 999_999_999;
+const MAX_TIMES_CHEATED = 4_294_967_295;
 const MAX_PRESTIGE = 1000;
 const MAX_MUSCLE = 1000;
 const MAX_HEALTH = 1000;
@@ -71,6 +72,7 @@ const SLOT_WINDOW_LABEL = "save-slot-picker";
 type StatCommand =
   | "get_wealth"
   | "get_displayed_wealth"
+  | "get_times_cheated"
   | "get_health"
   | "get_max_health"
   | "get_armor"
@@ -99,6 +101,7 @@ interface StatField {
 const STAT_FIELDS: StatField[] = ([
   { key: "Wealth", stat: "wealth", labelKey: "save.modify.modify_save.player.money", command: "get_wealth", max: MAX_WEALTH },
   { key: "DisplayedWealth", stat: "displayed-wealth", labelKey: "save.modify.modify_save.player.displayed_money", command: "get_displayed_wealth", max: MAX_DISPLAYED_WEALTH },
+  { key: "TimesCheated", stat: "times-cheated", labelKey: "save.modify.modify_save.cheat.times", command: "get_times_cheated", max: MAX_TIMES_CHEATED },
   { key: "Health", stat: "health", labelKey: "save.modify.modify_save.player.health", command: "get_health", max: MAX_HEALTH_BAR },
   { key: "MaxHealth", stat: "max-health", labelKey: "save.modify.modify_save.player.max_health", command: "get_max_health", max: MAX_HEALTH },
   { key: "Armor", stat: "armor", labelKey: "save.modify.modify_save.player.armor", command: "get_armor", max: MAX_ARMOR },
@@ -252,7 +255,7 @@ function setupOptionRows(): void {
     const number = row.querySelector<HTMLInputElement>(".editor__option-number");
     const meter = row.querySelector<HTMLElement>(".editor__option-meter");
     const fill = row.querySelector<HTMLElement>(".editor__option-meter-fill");
-    if (!number || !meter || !fill) {
+    if (!number) {
       return;
     }
 
@@ -263,42 +266,46 @@ function setupOptionRows(): void {
     const sync = (value: number): void => {
       const clamped = Math.min(max, Math.max(min, value));
       number.value = String(clamped);
-      fill.style.width = `${(clamped / max) * 100}%`;
+      if (fill) {
+        fill.style.width = `${(clamped / max) * 100}%`;
+      }
     };
 
-    const syncFromPointer = (event: PointerEvent): void => {
-      const rect = meter.getBoundingClientRect();
-      if (rect.width <= 0) {
-        return;
-      }
-      const ratio = (event.clientX - rect.left) / rect.width;
-      sync(Math.round(ratio * max));
-    };
+    if (meter && fill) {
+      const syncFromPointer = (event: PointerEvent): void => {
+        const rect = meter.getBoundingClientRect();
+        if (rect.width <= 0) {
+          return;
+        }
+        const ratio = (event.clientX - rect.left) / rect.width;
+        sync(Math.round(ratio * max));
+      };
 
-    meter.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) {
-        return;
-      }
-      try {
-        meter.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic events may not have an active pointer to capture.
-      }
-      syncFromPointer(event);
-    });
-    meter.addEventListener("pointermove", (event) => {
-      if (meter.hasPointerCapture(event.pointerId)) {
+      meter.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) {
+          return;
+        }
+        try {
+          meter.setPointerCapture(event.pointerId);
+        } catch {
+          // Synthetic events may not have an active pointer to capture.
+        }
         syncFromPointer(event);
-      }
-    });
+      });
+      meter.addEventListener("pointermove", (event) => {
+        if (meter.hasPointerCapture(event.pointerId)) {
+          syncFromPointer(event);
+        }
+      });
 
-    const releasePointer = (event: PointerEvent): void => {
-      if (meter.hasPointerCapture(event.pointerId)) {
-        meter.releasePointerCapture(event.pointerId);
-      }
-    };
-    meter.addEventListener("pointerup", releasePointer);
-    meter.addEventListener("pointercancel", releasePointer);
+      const releasePointer = (event: PointerEvent): void => {
+        if (meter.hasPointerCapture(event.pointerId)) {
+          meter.releasePointerCapture(event.pointerId);
+        }
+      };
+      meter.addEventListener("pointerup", releasePointer);
+      meter.addEventListener("pointercancel", releasePointer);
+    }
 
     number.addEventListener("input", () => {
       const digits = number.value.replace(/\D/g, "");

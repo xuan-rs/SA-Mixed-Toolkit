@@ -130,6 +130,7 @@ pub fn displayed_wealth(path: &Path) -> Option<u32> {
 pub fn set_displayed_wealth(data: &mut [u8], value: u32) -> Result<(), String> {
     let offset =
         displayed_money_offset(data).ok_or_else(|| String::from(error::MISSING_WEALTH))?;
+    let value = value.min(MAX_WEALTH);
     data[offset..offset + VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
     Ok(())
 }
@@ -560,12 +561,12 @@ mod tests {
                     .try_into()
                     .unwrap()
             ),
-            u32::MAX
+            MAX_WEALTH
         );
 
         let path = temp_path("displayed-wealth-read");
         std::fs::write(&path, data).unwrap();
-        assert_eq!(displayed_wealth(&path), Some(u32::MAX));
+        assert_eq!(displayed_wealth(&path), Some(MAX_WEALTH));
         std::fs::remove_file(path).unwrap();
     }
 

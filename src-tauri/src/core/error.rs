@@ -24,6 +24,7 @@ pub const MISSING_MINUTE_LENGTH: &str = "error.missing_minute_length";
 pub const MISSING_WEATHER: &str = "error.missing_weather";
 pub const INVALID_WEATHER: &str = "error.invalid_weather";
 pub const MISSING_CHEAT: &str = "error.missing_cheat";
+pub const MISSING_CHEAT_COUNT: &str = "error.missing_cheat_count";
 
 pub const MISSING_WEALTH: &str = "error.missing_wealth";
 pub const MISSING_PRESTIGE: &str = "error.missing_prestige";

@@ -92,7 +92,7 @@
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
                 </div>
-                <div class="editor__option-row" data-stat="displayed-wealth" data-max="4294967295">
+                <div class="editor__option-row" data-stat="displayed-wealth" data-max="999999999">
                   <span class="editor__option-label" data-i18n="save.modify.modify_save.player.displayed_money">屏幕显示金钱</span>
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
@@ -421,6 +421,10 @@
                     data-i18n="loading"
                   >读取中…</span>
                 </label>
+                <div class="editor__option-row editor__option-row--plain" data-stat="times-cheated" data-max="4294967295">
+                  <span class="editor__option-label" data-i18n="save.modify.modify_save.cheat.times">作弊次数</span>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
+                </div>
               </div>
             </div>
           </div>

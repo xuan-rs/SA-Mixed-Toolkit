@@ -159,6 +159,7 @@ pub struct SaveStats {
     pub current_weather: Option<u16>,
     pub forced_weather: Option<u16>,
     pub cheated: Option<bool>,
+    pub times_cheated: Option<u32>,
 }
 
 impl SaveStats {
@@ -239,6 +240,9 @@ impl SaveStats {
         }
         if let Some(value) = self.cheated {
             cheat::set_cheated(data, value)?;
+        }
+        if let Some(value) = self.times_cheated {
+            cheat::set_times_cheated(data, value)?;
         }
         Ok(())
     }
@@ -367,7 +371,7 @@ mod tests {
         ));
 
         let mut data = vec![0u8; 202_752];
-        for block_index in 0..=15 {
+        for block_index in 0..=16 {
             let offset = 128 + block_index * 32;
             data[offset..offset + 5].copy_from_slice(b"BLOCK");
         }
@@ -378,6 +382,7 @@ mod tests {
             current_weather: Some(8),
             forced_weather: Some(weather::FORCED_WEATHER_NONE),
             cheated: Some(true),
+            times_cheated: Some(123_456),
             displayed_wealth: Some(987_654),
             ..SaveStats::default()
         };
@@ -393,6 +398,7 @@ mod tests {
             })
         );
         assert_eq!(cheat::cheated_from_data(&data), Some(true));
+        assert_eq!(cheat::times_cheated_from_data(&data), Some(123_456));
         assert_eq!(stats::displayed_wealth(&path), Some(987_654));
 
         std::fs::remove_file(path).unwrap();

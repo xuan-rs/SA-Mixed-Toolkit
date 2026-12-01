@@ -39,7 +39,8 @@
         "missing_bicycle": "The bicycle-skill data block was not found in the save",
         "missing_weather": "Weather data block not found in the save",
         "invalid_weather": "Invalid weather ID",
-        "missing_cheat": "Cheat flag block not found in the save"
+        "missing_cheat": "Cheat flag block not found in the save",
+        "missing_cheat_count": "Cheat-count data block not found in the save"
     },
     "save": {
         "title": "Saves",
@@ -198,6 +199,7 @@
                 "cheat": {
                     "title": "Cheats",
                     "ever": "Ever cheated",
+                    "times": "Times cheated",
                     "yes": "Yes",
                     "no": "No",
                     "load_failed": "Failed to read the cheat flag; cannot save"

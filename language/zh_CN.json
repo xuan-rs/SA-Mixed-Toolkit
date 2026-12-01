@@ -39,7 +39,8 @@
         "missing_bicycle": "存档中未找到自行车技能数据块",
         "missing_weather": "存档中未找到天气数据块",
         "invalid_weather": "无效的天气编号",
-        "missing_cheat": "存档中未找到作弊标记数据块"
+        "missing_cheat": "存档中未找到作弊标记数据块",
+        "missing_cheat_count": "存档中未找到作弊次数数据块"
     },
     "save": {
         "title": "存档",
@@ -198,6 +199,7 @@
                 "cheat": {
                     "title": "作弊",
                     "ever": "是否曾作弊",
+                    "times": "作弊次数",
                     "yes": "是",
                     "no": "否",
                     "load_failed": "作弊标记读取失败，无法保存"

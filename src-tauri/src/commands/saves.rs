@@ -99,6 +99,7 @@ pub fn save_modify_apply(
     save_current_weather: u16,
     save_forced_weather: u16,
     save_cheated: bool,
+    save_times_cheated: u32,
     target_slot: i8,
 ) -> String {
     if save_name.trim().is_empty() {
@@ -140,6 +141,7 @@ pub fn save_modify_apply(
         current_weather: Some(save_current_weather),
         forced_weather: Some(save_forced_weather),
         cheated: Some(save_cheated),
+        times_cheated: Some(save_times_cheated),
     };
 
     match core::game::saves::save_to_slot(
