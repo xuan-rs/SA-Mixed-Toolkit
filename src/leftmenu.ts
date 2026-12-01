@@ -24,8 +24,6 @@ function setupPointerEffects(sidebar: HTMLElement): void {
   let frame = 0;
 
   const clearItem = (item: HTMLButtonElement): void => {
-    item.style.removeProperty("--pointer-x");
-    item.style.removeProperty("--pointer-y");
     item.style.removeProperty("--tilt-x");
     item.style.removeProperty("--tilt-y");
     item.style.removeProperty("--tilt-z");
@@ -67,9 +65,6 @@ function setupPointerEffects(sidebar: HTMLElement): void {
       if (isHovered) {
         item.style.setProperty("--pointer-x", `${localX}px`);
         item.style.setProperty("--pointer-y", `${localY}px`);
-      } else {
-        item.style.removeProperty("--pointer-x");
-        item.style.removeProperty("--pointer-y");
       }
 
       const dx = pointerX - (rect.left + rect.width / 2);
