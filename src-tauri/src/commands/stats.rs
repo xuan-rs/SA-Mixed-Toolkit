@@ -19,6 +19,12 @@ pub fn get_displayed_wealth() -> Option<u32> {
 }
 
 #[tauri::command]
+pub fn get_current_island() -> Option<u32> {
+    let save_path = current_save_path()?;
+    stats::current_island(Path::new(&save_path))
+}
+
+#[tauri::command]
 pub fn get_health() -> Option<u32> {
     let save_path = current_save_path()?;
     stats::health(Path::new(&save_path))

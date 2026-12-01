@@ -41,3 +41,5 @@ pub const MISSING_DRIVING: &str = "error.missing_driving";
 pub const MISSING_FLYING: &str = "error.missing_flying";
 pub const MISSING_MOTORCYCLE: &str = "error.missing_motorcycle";
 pub const MISSING_BICYCLE: &str = "error.missing_bicycle";
+pub const MISSING_ISLAND: &str = "error.missing_island";
+pub const INVALID_ISLAND_ID: &str = "error.invalid_island_id";

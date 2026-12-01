@@ -37,6 +37,8 @@
         "missing_flying": "सेव में फ़्लाइंग कौशल का ब्लॉक नहीं मिला",
         "missing_motorcycle": "सेव में मोटरसाइकिल कौशल का ब्लॉक नहीं मिला",
         "missing_bicycle": "सेव में साइकिल कौशल का ब्लॉक नहीं मिला",
+        "missing_island": "सेव में द्वीप की स्थिति का डेटा नहीं मिला",
+        "invalid_island_id": "अमान्य द्वीप आईडी",
         "missing_weather": "सेव में मौसम डेटा ब्लॉक नहीं मिला",
         "invalid_weather": "अमान्य मौसम आईडी",
         "missing_cheat": "सेव में चीट फ़्लैग ब्लॉक नहीं मिला",
@@ -113,6 +115,16 @@
                     "prestige": "प्रतिष्ठा",
                     "sex_appeal": "आकर्षण",
                     "gambling": "जुआ कौशल"
+                },
+                "location": {
+                    "title": "स्थान की जानकारी",
+                    "current_island": "वर्तमान द्वीप",
+                    "islands": {
+                        "countryside": "ग्रामीण क्षेत्र",
+                        "los_santos": "लॉस सैंटोस",
+                        "las_venturas": "लास वेंचुरास",
+                        "san_fierro": "सैन फ़िएरो"
+                    }
                 },
                 "vehicle_skill": {
                     "title": "वाहन कौशल",

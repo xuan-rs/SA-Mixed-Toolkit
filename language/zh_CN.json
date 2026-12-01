@@ -37,6 +37,8 @@
         "missing_flying": "存档中未找到飞行技能数据块",
         "missing_motorcycle": "存档中未找到摩托技能数据块",
         "missing_bicycle": "存档中未找到自行车技能数据块",
+        "missing_island": "存档中未找到岛屿位置数据",
+        "invalid_island_id": "无效的岛屿编号",
         "missing_weather": "存档中未找到天气数据块",
         "invalid_weather": "无效的天气编号",
         "missing_cheat": "存档中未找到作弊标记数据块",
@@ -113,6 +115,16 @@
                     "prestige": "威望",
                     "sex_appeal": "魅力",
                     "gambling": "赌技"
+                },
+                "location": {
+                    "title": "位置信息",
+                    "current_island": "当前岛屿",
+                    "islands": {
+                        "countryside": "乡村",
+                        "los_santos": "洛圣都（Los Santos）",
+                        "las_venturas": "拉斯云租华（Las Venturas）",
+                        "san_fierro": "圣辉洛（San Fierro）"
+                    }
                 },
                 "vehicle_skill": {
                     "title": "载具技能",
@@ -191,14 +203,14 @@
                         "extrasunny_desert": "沙漠 特晴",
                         "sunny_desert": "沙漠 晴",
                         "sandstorm_desert": "沙漠 沙尘暴",
-                        "underwater": "水下",
+                        "underwater": "特殊阴云",
                         "extracolours_1": "室内 1",
                         "extracolours_2": "室内 2"
                     }
                 },
                 "cheat": {
                     "title": "作弊",
-                    "ever": "是否曾作弊",
+                    "ever": "是否有过作弊",
                     "times": "作弊次数",
                     "yes": "是",
                     "no": "否",

@@ -76,6 +76,7 @@ pub fn save_modify_apply(
     save_version: String,
     save_wealth: u32,
     save_displayed_wealth: u32,
+    save_island_id: u32,
     save_prestige: u32,
     save_muscle: u32,
     save_max_health: u32,
@@ -118,6 +119,7 @@ pub fn save_modify_apply(
     let stats = core::game::saves::SaveStats {
         wealth: Some(save_wealth),
         displayed_wealth: Some(save_displayed_wealth),
+        island_id: Some(save_island_id),
         prestige: Some(save_prestige),
         muscle: Some(save_muscle),
         max_health: Some(save_max_health),

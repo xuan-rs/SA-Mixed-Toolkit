@@ -35,6 +35,7 @@ function isWeatherId(value: number): boolean {
 const STAT_LIMITS = [
   { name: "saveWealth", max: 999_999_999 },
   { name: "saveDisplayedWealth", max: 999_999_999 },
+  { name: "saveIslandId", max: 3 },
   { name: "saveTimesCheated", max: 4_294_967_295 },
   { name: "saveHealth", max: 176 },
   { name: "saveMaxHealth", max: 1000 },

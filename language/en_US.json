@@ -37,6 +37,8 @@
         "missing_flying": "The flying-skill data block was not found in the save",
         "missing_motorcycle": "The motorcycle-skill data block was not found in the save",
         "missing_bicycle": "The bicycle-skill data block was not found in the save",
+        "missing_island": "The island-location field was not found in the save",
+        "invalid_island_id": "Invalid island ID",
         "missing_weather": "Weather data block not found in the save",
         "invalid_weather": "Invalid weather ID",
         "missing_cheat": "Cheat flag block not found in the save",
@@ -113,6 +115,16 @@
                     "prestige": "Prestige",
                     "sex_appeal": "Sex appeal",
                     "gambling": "Gambling skill"
+                },
+                "location": {
+                    "title": "Location information",
+                    "current_island": "Current island",
+                    "islands": {
+                        "countryside": "Countryside",
+                        "los_santos": "Los Santos",
+                        "las_venturas": "Las Venturas",
+                        "san_fierro": "San Fierro"
+                    }
                 },
                 "vehicle_skill": {
                     "title": "Vehicle skills",

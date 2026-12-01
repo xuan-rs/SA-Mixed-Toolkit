@@ -39,6 +39,7 @@ const MAX_DRIVING = 1000;
 const MAX_FLYING = 1000;
 const MAX_MOTORCYCLE = 1000;
 const MAX_BICYCLE = 1000;
+const MAX_ISLAND_ID = 3;
 const MIN_WEATHER_ID = 0;
 const MAX_WEATHER_ID = 22;
 const FORCED_WEATHER_NONE = 65535;
@@ -161,6 +162,8 @@ let cheatState: LoadState = "loading";
 let weatherSelectPrevious: HTMLSelectElement | null = null;
 let weatherSelectCurrent: HTMLSelectElement | null = null;
 let weatherSelectForced: HTMLSelectElement | null = null;
+let currentIslandSelect: HTMLSelectElement | null = null;
+let currentIslandState: LoadState = "loading";
 
 export function setupEditor(): void {
   editor = document.querySelector<HTMLElement>("#editor");
@@ -213,6 +216,7 @@ export function setupEditor(): void {
   setupOptionRows();
   setupTimeControls();
   setupWorldControls();
+  setupLocationControls();
 
   onLocaleChange(() => {
     for (const field of STAT_FIELDS) {
@@ -226,6 +230,17 @@ export function setupEditor(): void {
       if (control instanceof HTMLSelectElement) {
         refreshEnhancedSelect(control);
       }
+    }
+    if (currentIslandSelect) {
+      if (currentIslandState !== "ready") {
+        const placeholder = currentIslandSelect.options[0];
+        if (placeholder) {
+          placeholder.textContent = t(
+            currentIslandState === "failed" ? "load_failed" : "loading",
+          );
+        }
+      }
+      refreshEnhancedSelect(currentIslandSelect);
     }
 
     updateTimeDisplay();
@@ -704,6 +719,41 @@ function setupWorldControls(): void {
   });
 }
 
+function setupLocationControls(): void {
+  currentIslandSelect = document.querySelector<HTMLSelectElement>(
+    "#current-island-input",
+  );
+  enhanceSelect(currentIslandSelect);
+}
+
+function isIslandId(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_ISLAND_ID
+  );
+}
+
+function setCurrentIslandState(value: number | null, state: LoadState): void {
+  if (!currentIslandSelect) {
+    return;
+  }
+
+  currentIslandState = state;
+  currentIslandSelect.disabled = state !== "ready";
+  if (state === "ready" && isIslandId(value)) {
+    currentIslandSelect.value = String(value);
+  } else {
+    const placeholder = currentIslandSelect.options[0];
+    if (placeholder) {
+      placeholder.textContent = t(state === "failed" ? "load_failed" : "loading");
+    }
+    currentIslandSelect.value = "";
+  }
+  refreshEnhancedSelect(currentIslandSelect);
+}
+
 function isWeatherId(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -734,6 +784,12 @@ function closeWorldSelects(): void {
   }
 }
 
+function closeLocationSelect(): void {
+  if (currentIslandSelect) {
+    closeEnhancedSelect(currentIslandSelect);
+  }
+}
+
 export async function showEditor(): Promise<void> {
   if (!editor || !selection || controls.length !== FIELDS.length) {
     return;
@@ -745,6 +801,7 @@ export async function showEditor(): Promise<void> {
     }
   }
   closeWorldSelects();
+  closeLocationSelect();
 
   hideEditorStatus();
   selection.hidden = true;
@@ -763,6 +820,7 @@ export async function showEditor(): Promise<void> {
   timeSnapshotState = "loading";
   weatherState = "loading";
   cheatState = "loading";
+  setCurrentIslandState(null, "loading");
   updateTimeDisplay();
   updateWeatherDisplay();
   updateCheatDisplay();
@@ -884,6 +942,27 @@ export async function showEditor(): Promise<void> {
     })(),
   );
 
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_current_island");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isIslandId(value)) {
+          throw new Error("Invalid get_current_island value");
+        }
+
+        setCurrentIslandState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_current_island:", error);
+        if (currentRequest === requestId) {
+          setCurrentIslandState(null, "failed");
+        }
+      }
+    })(),
+  );
+
   await Promise.all(requests);
 }
 
@@ -970,6 +1049,17 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
     for (const field of STAT_FIELDS) {
       query.set(`save${field.key}`, String(readStatValue(field)));
     }
+    const islandId = Number(currentIslandSelect?.value);
+    if (currentIslandState !== "ready" || !isIslandId(islandId)) {
+      showEditorStatus(
+        t("save.modify.modify_save.field_load_failed", {
+          field: t("save.modify.modify_save.location.current_island"),
+        }),
+        "error",
+      );
+      return;
+    }
+    query.set("saveIslandId", String(islandId));
 
     const timeState = syncTimeValuesFromInputs();
     if (!timeState) {
@@ -1066,6 +1156,18 @@ async function saveEditor(): Promise<void> {
     );
     return;
   }
+  if (
+    currentIslandState !== "ready" ||
+    !isIslandId(Number(currentIslandSelect?.value))
+  ) {
+    showEditorStatus(
+      t("save.modify.modify_save.field_load_failed", {
+        field: t("save.modify.modify_save.location.current_island"),
+      }),
+      "error",
+    );
+    return;
+  }
 
   await openSlotWindow(saveName, saveVersion);
 }
@@ -1082,6 +1184,7 @@ export function closeEditor(notifySaves = true, animate = true): void {
     }
   }
   closeWorldSelects();
+  closeLocationSelect();
   hideEditorStatus();
   editor.hidden = true;
   selection.hidden = false;

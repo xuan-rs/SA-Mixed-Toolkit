@@ -3,6 +3,7 @@
 
 pub mod cheat;
 pub mod checksum;
+pub mod player;
 pub mod saves;
 pub mod stats;
 pub mod world;

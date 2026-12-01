@@ -136,6 +136,7 @@ fn encode_title(title: &str) -> Vec<u8> {
 pub struct SaveStats {
     pub wealth: Option<u32>,
     pub displayed_wealth: Option<u32>,
+    pub island_id: Option<u32>,
     pub prestige: Option<u32>,
     pub muscle: Option<u32>,
     pub max_health: Option<u32>,
@@ -171,6 +172,9 @@ impl SaveStats {
         }
         if let Some(value) = self.displayed_wealth {
             stats::set_displayed_wealth(data, value)?;
+        }
+        if let Some(value) = self.island_id {
+            stats::set_current_island(data, value)?;
         }
         if let Some(value) = self.prestige {
             stats::set_prestige(data, value)?;
@@ -359,7 +363,7 @@ mod tests {
     }
 
     #[test]
-    fn save_metadata_applies_weather_and_cheat_fields() {
+    fn save_metadata_applies_island_weather_and_cheat_fields() {
         let unique = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -378,6 +382,7 @@ mod tests {
         std::fs::write(&path, data).unwrap();
 
         let stats = SaveStats {
+            island_id: Some(2),
             previous_weather: Some(1),
             current_weather: Some(8),
             forced_weather: Some(weather::FORCED_WEATHER_NONE),
@@ -399,6 +404,7 @@ mod tests {
         );
         assert_eq!(cheat::cheated_from_data(&data), Some(true));
         assert_eq!(cheat::times_cheated_from_data(&data), Some(123_456));
+        assert_eq!(stats::current_island(&path), Some(2));
         assert_eq!(stats::displayed_wealth(&path), Some(987_654));
 
         std::fs::remove_file(path).unwrap();

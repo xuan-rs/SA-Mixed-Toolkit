@@ -427,6 +427,43 @@
                 </div>
               </div>
             </div>
+            <div class="editor__group" data-group="location">
+              <button
+                type="button"
+                id="location-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="location-panel"
+              >
+                <span data-i18n="save.modify.modify_save.location.title">位置信息</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="location-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="current-island-input"
+                    data-i18n="save.modify.modify_save.location.current_island"
+                  >当前岛屿</label>
+                  <select
+                    id="current-island-input"
+                    data-i18n-aria="save.modify.modify_save.location.current_island"
+                    aria-label="当前岛屿"
+                  >
+                    <option value="" selected disabled hidden>读取中…</option>
+                    <option value="3" data-i18n="save.modify.modify_save.location.islands.countryside">乡村</option>
+                    <option value="0" data-i18n="save.modify.modify_save.location.islands.los_santos">洛圣都（Los Santos）</option>
+                    <option value="2" data-i18n="save.modify.modify_save.location.islands.las_venturas">拉斯云租华（LV）</option>
+                    <option value="1" data-i18n="save.modify.modify_save.location.islands.san_fierro">圣辉洛（San Fierro）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="editor__actions">
