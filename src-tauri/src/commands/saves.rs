@@ -75,6 +75,7 @@ pub fn save_modify_apply(
     save_name: String,
     save_version: String,
     save_wealth: u32,
+    save_displayed_wealth: u32,
     save_prestige: u32,
     save_muscle: u32,
     save_max_health: u32,
@@ -93,6 +94,11 @@ pub fn save_modify_apply(
     save_hour: u8,
     save_minute: u8,
     save_weekday: u8,
+    save_time_state: core::game::world::time::TimeState,
+    save_previous_weather: u16,
+    save_current_weather: u16,
+    save_forced_weather: u16,
+    save_cheated: bool,
     target_slot: i8,
 ) -> String {
     if save_name.trim().is_empty() {
@@ -110,6 +116,7 @@ pub fn save_modify_apply(
 
     let stats = core::game::saves::SaveStats {
         wealth: Some(save_wealth),
+        displayed_wealth: Some(save_displayed_wealth),
         prestige: Some(save_prestige),
         muscle: Some(save_muscle),
         max_health: Some(save_max_health),
@@ -128,6 +135,11 @@ pub fn save_modify_apply(
         hour: Some(save_hour),
         minute: Some(save_minute),
         weekday: Some(save_weekday),
+        time_state: Some(save_time_state),
+        previous_weather: Some(save_previous_weather),
+        current_weather: Some(save_current_weather),
+        forced_weather: Some(save_forced_weather),
+        cheated: Some(save_cheated),
     };
 
     match core::game::saves::save_to_slot(

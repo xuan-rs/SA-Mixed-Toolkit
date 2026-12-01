@@ -15,10 +15,11 @@ use commands::saves::{
 };
 use commands::stats::{
     get_armor, get_bicycle, get_driving, get_fat, get_flying, get_gambling, get_health,
-    get_lung_capacity, get_max_health, get_motorcycle, get_muscle, get_prestige, get_sex_appeal,
-    get_stamina, get_wealth,
+    get_displayed_wealth, get_lung_capacity, get_max_health, get_motorcycle, get_muscle,
+    get_prestige, get_sex_appeal, get_stamina, get_wealth,
 };
-use commands::time::{get_current_time, get_minute_length, get_weekday};
+use commands::time::get_time_state;
+use commands::world::{get_cheated, get_weather};
 
 pub fn run() {
     tauri::Builder::default()
@@ -34,6 +35,7 @@ pub fn run() {
             move_save,
             copy_save,
             get_wealth,
+            get_displayed_wealth,
             get_health,
             get_max_health,
             get_armor,
@@ -48,9 +50,9 @@ pub fn run() {
             get_flying,
             get_motorcycle,
             get_bicycle,
-            get_current_time,
-            get_weekday,
-            get_minute_length,
+            get_time_state,
+            get_weather,
+            get_cheated,
             color_scheme,
             get_color_scheme,
             get_pointer_shadow_settings,

@@ -6,9 +6,11 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::core::error;
+use crate::core::game::cheat;
 use crate::core::game::checksum::apply_checksum;
 use crate::core::game::stats;
 use crate::core::game::world::time;
+use crate::core::game::world::weather;
 
 pub(super) const VERSION_OFFSET: usize = 0x05;
 pub(super) const VERSION_LENGTH: usize = 4;
@@ -133,6 +135,7 @@ fn encode_title(title: &str) -> Vec<u8> {
 #[derive(Default)]
 pub struct SaveStats {
     pub wealth: Option<u32>,
+    pub displayed_wealth: Option<u32>,
     pub prestige: Option<u32>,
     pub muscle: Option<u32>,
     pub max_health: Option<u32>,
@@ -151,6 +154,11 @@ pub struct SaveStats {
     pub hour: Option<u8>,
     pub minute: Option<u8>,
     pub weekday: Option<u8>,
+    pub time_state: Option<time::TimeState>,
+    pub previous_weather: Option<u16>,
+    pub current_weather: Option<u16>,
+    pub forced_weather: Option<u16>,
+    pub cheated: Option<bool>,
 }
 
 impl SaveStats {
@@ -159,6 +167,9 @@ impl SaveStats {
     fn apply(&self, data: &mut [u8]) -> Result<(), String> {
         if let Some(value) = self.wealth {
             stats::set_wealth(data, value)?;
+        }
+        if let Some(value) = self.displayed_wealth {
+            stats::set_displayed_wealth(data, value)?;
         }
         if let Some(value) = self.prestige {
             stats::set_prestige(data, value)?;
@@ -213,6 +224,21 @@ impl SaveStats {
         }
         if let Some(value) = self.weekday {
             time::set_weekday(data, value)?;
+        }
+        if let Some(value) = self.time_state {
+            time::set_time(data, &value)?;
+        }
+        if let Some(value) = self.previous_weather {
+            weather::set_previous_weather(data, value)?;
+        }
+        if let Some(value) = self.current_weather {
+            weather::set_current_weather(data, value)?;
+        }
+        if let Some(value) = self.forced_weather {
+            weather::set_forced_weather(data, value)?;
+        }
+        if let Some(value) = self.cheated {
+            cheat::set_cheated(data, value)?;
         }
         Ok(())
     }
@@ -324,6 +350,99 @@ mod tests {
             &data[checksum_end..],
             &calculate_checksum(&data[..checksum_end]).to_le_bytes()
         );
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn save_metadata_applies_weather_and_cheat_fields() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "sa-mixed-toolkit-world-{}-{}.b",
+            std::process::id(),
+            unique
+        ));
+
+        let mut data = vec![0u8; 202_752];
+        for block_index in 0..=15 {
+            let offset = 128 + block_index * 32;
+            data[offset..offset + 5].copy_from_slice(b"BLOCK");
+        }
+        std::fs::write(&path, data).unwrap();
+
+        let stats = SaveStats {
+            previous_weather: Some(1),
+            current_weather: Some(8),
+            forced_weather: Some(weather::FORCED_WEATHER_NONE),
+            cheated: Some(true),
+            displayed_wealth: Some(987_654),
+            ..SaveStats::default()
+        };
+        save_metadata(&path, "测试天气", VERSION_PC_1_00_UM, &stats).unwrap();
+
+        let data = std::fs::read(&path).unwrap();
+        assert_eq!(
+            weather::weather_from_data(&data),
+            Some(weather::WeatherState {
+                previous: 1,
+                current: 8,
+                forced: weather::FORCED_WEATHER_NONE,
+            })
+        );
+        assert_eq!(cheat::cheated_from_data(&data), Some(true));
+        assert_eq!(stats::displayed_wealth(&path), Some(987_654));
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn save_metadata_applies_the_complete_time_snapshot() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "sa-mixed-toolkit-time-{}-{}.b",
+            std::process::id(),
+            unique
+        ));
+
+        let mut data = vec![0u8; 202_752];
+        data[..5].copy_from_slice(b"BLOCK");
+        std::fs::write(&path, data).unwrap();
+
+        let expected = time::TimeState {
+            month: 8,
+            day: 14,
+            hour: 21,
+            minute: 37,
+            weekday: 6,
+            minute_length: 2500,
+            copy_flag: true,
+            copied_month: 7,
+            copied_day: 13,
+            copied_hour: 20,
+            copied_minute: 36,
+            system_year: 2026,
+            system_month: 12,
+            system_weekday: 2,
+            system_day: 1,
+            system_hour: 9,
+            system_minute: 45,
+            system_second: 32,
+            system_millisecond: 123,
+        };
+        let stats = SaveStats {
+            time_state: Some(expected),
+            ..SaveStats::default()
+        };
+        save_metadata(&path, "时间测试", VERSION_PC_1_00_UM, &stats).unwrap();
+
+        let data = std::fs::read(&path).unwrap();
+        assert_eq!(time::time_from_data(&data), Some(expected));
 
         std::fs::remove_file(path).unwrap();
     }

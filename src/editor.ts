@@ -8,6 +8,12 @@ import {
   enhanceSelect,
   refreshEnhancedSelect,
 } from "./select";
+import {
+  isSaveTimeState,
+  normalizeSaveTimeState,
+  TIME_INPUT_FIELDS,
+  type SaveTimeState,
+} from "./time-state";
 
 export const EDITOR_CLOSED_EVENT = "save-editor-closed";
 
@@ -17,6 +23,7 @@ const FIELDS = [
 ] as const;
 
 const MAX_WEALTH = 999_999_999;
+const MAX_DISPLAYED_WEALTH = 4_294_967_295;
 const MAX_PRESTIGE = 1000;
 const MAX_MUSCLE = 1000;
 const MAX_HEALTH = 1000;
@@ -31,12 +38,39 @@ const MAX_DRIVING = 1000;
 const MAX_FLYING = 1000;
 const MAX_MOTORCYCLE = 1000;
 const MAX_BICYCLE = 1000;
-const DEFAULT_MINUTE_LENGTH = 1000;
-const MAX_MINUTE_LENGTH = 4_294_967_295;
+const MIN_WEATHER_ID = 0;
+const MAX_WEATHER_ID = 22;
+const FORCED_WEATHER_NONE = 65535;
+const WEATHER_KEYS = [
+  "extrasunny_la",
+  "sunny_la",
+  "extrasunny_smog_la",
+  "sunny_smog_la",
+  "cloudy_la",
+  "sunny_sf",
+  "extrasunny_sf",
+  "cloudy_sf",
+  "rainy_sf",
+  "foggy_sf",
+  "sunny_vegas",
+  "extrasunny_vegas",
+  "cloudy_vegas",
+  "extrasunny_countryside",
+  "sunny_countryside",
+  "cloudy_countryside",
+  "rainy_countryside",
+  "extrasunny_desert",
+  "sunny_desert",
+  "sandstorm_desert",
+  "underwater",
+  "extracolours_1",
+  "extracolours_2",
+] as const;
 const SLOT_WINDOW_LABEL = "save-slot-picker";
 
 type StatCommand =
   | "get_wealth"
+  | "get_displayed_wealth"
   | "get_health"
   | "get_max_health"
   | "get_armor"
@@ -64,6 +98,7 @@ interface StatField {
 
 const STAT_FIELDS: StatField[] = ([
   { key: "Wealth", stat: "wealth", labelKey: "save.modify.modify_save.player.money", command: "get_wealth", max: MAX_WEALTH },
+  { key: "DisplayedWealth", stat: "displayed-wealth", labelKey: "save.modify.modify_save.player.displayed_money", command: "get_displayed_wealth", max: MAX_DISPLAYED_WEALTH },
   { key: "Health", stat: "health", labelKey: "save.modify.modify_save.player.health", command: "get_health", max: MAX_HEALTH_BAR },
   { key: "MaxHealth", stat: "max-health", labelKey: "save.modify.modify_save.player.max_health", command: "get_max_health", max: MAX_HEALTH },
   { key: "Armor", stat: "armor", labelKey: "save.modify.modify_save.player.armor", command: "get_armor", max: MAX_ARMOR },
@@ -93,7 +128,13 @@ function weekdayShortLabel(value: number): string {
     ? t(`save.modify.modify_save.time.weekday.${key}`)
     : String(value);
 }
-type TimeState = "loading" | "ready" | "failed";
+type LoadState = "loading" | "ready" | "failed";
+
+interface WeatherInfo {
+  previous: number;
+  current: number;
+  forced: number;
+}
 
 type EditorControl = HTMLInputElement | HTMLSelectElement;
 type EditorStatus = "success" | "error";
@@ -106,13 +147,17 @@ let slotWindowOpening = false;
 const controls: EditorControl[] = [];
 let requestId = 0;
 let statusTimer: number | undefined;
-let currentHour = 0;
-let currentMinute = 0;
-let currentWeekday = 1;
-let currentMinuteLength = DEFAULT_MINUTE_LENGTH;
-let currentTimeState: TimeState = "loading";
-let weekdayState: TimeState = "loading";
-let minuteLengthState: TimeState = "loading";
+let currentTimeSnapshot: SaveTimeState | null = null;
+let timeSnapshotState: LoadState = "loading";
+let weatherPrevious = MIN_WEATHER_ID;
+let weatherCurrent = MIN_WEATHER_ID;
+let weatherForced = FORCED_WEATHER_NONE;
+let weatherState: LoadState = "loading";
+let cheated = false;
+let cheatState: LoadState = "loading";
+let weatherSelectPrevious: HTMLSelectElement | null = null;
+let weatherSelectCurrent: HTMLSelectElement | null = null;
+let weatherSelectForced: HTMLSelectElement | null = null;
 
 export function setupEditor(): void {
   editor = document.querySelector<HTMLElement>("#editor");
@@ -164,6 +209,7 @@ export function setupEditor(): void {
 
   setupOptionRows();
   setupTimeControls();
+  setupWorldControls();
 
   onLocaleChange(() => {
     for (const field of STAT_FIELDS) {
@@ -180,6 +226,9 @@ export function setupEditor(): void {
     }
 
     updateTimeDisplay();
+    updateWeatherOptionLabels();
+    updateWeatherDisplay();
+    updateCheatDisplay();
 
     const label = saveButton?.querySelector<HTMLElement>(".editor__save-label");
     if (label && !saveButton?.disabled) {
@@ -358,185 +407,323 @@ function padTimePart(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-function parseCurrentTimeValue(value: string): { hour: number; minute: number } | null {
-  const match = /^(\d{1,2}):(\d{1,2})$/.exec(value.trim());
-  if (!match) {
-    return null;
-  }
-
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-    return null;
-  }
-
-  return { hour, minute };
-}
-
-function clampTimeInput(input: HTMLInputElement | null, fallback: number): number {
-  const min = Number(input?.dataset.min ?? "0");
-  const max = Number(input?.dataset.max ?? "59");
-  const digits = (input?.value ?? "").replace(/\D/g, "").slice(0, 2);
-  const value = digits === "" ? fallback : Number(digits);
-  const clamped = Math.min(max, Math.max(min, value));
-
-  if (input) {
-    input.value = padTimePart(clamped);
-    input.placeholder = "";
-  }
-
-  return clamped;
-}
-
-function clampMinuteLengthInput(
-  input: HTMLInputElement | null,
-  fallback: number,
-): number {
-  const min = Number(input?.dataset.min ?? "1");
-  const max = Number(input?.dataset.max ?? String(MAX_MINUTE_LENGTH));
-  const digits = (input?.value ?? "").replace(/\D/g, "").slice(0, 10);
-  const value = digits === "" ? fallback : Number(digits);
-  const clamped = Math.min(max, Math.max(min, value));
-
-  if (input) {
-    input.value = String(clamped);
-    input.placeholder = "";
-  }
-
-  return clamped;
-}
-
 function setupTimeControls(): void {
-  const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
-  const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
+  const copyFlagInput = document.querySelector<HTMLInputElement>(
+    "#time-copy-enabled-input",
+  );
+  copyFlagInput?.addEventListener("change", () => {
+    if (currentTimeSnapshot) {
+      currentTimeSnapshot.copyFlag = copyFlagInput.checked;
+    }
+  });
 
-  for (const input of [hourInput, minuteInput]) {
+  for (const field of TIME_INPUT_FIELDS) {
+    const input = document.querySelector<HTMLInputElement>(`#${field.id}`);
     if (!input) {
       continue;
     }
 
     input.addEventListener("input", () => {
-      const max = Number(input.dataset.max ?? "59");
-      const digits = input.value.replace(/\D/g, "").slice(0, 2);
+      const digits = input.value.replace(/\D/g, "").slice(0, field.digits);
+      const numeric = digits === "" ? 0 : Number(digits);
       const normalized =
-        digits.length === 2 && Number(digits) > max ? padTimePart(max) : digits;
+        numeric > field.max ? String(field.max) : digits;
       if (input.value !== normalized) {
         input.value = normalized;
       }
     });
 
     input.addEventListener("blur", () => {
-      const value = clampTimeInput(input, 0);
-      if (input === hourInput) {
-        currentHour = value;
-      } else if (input === minuteInput) {
-        currentMinute = value;
+      if (currentTimeSnapshot) {
+        const digits = input.value.replace(/\D/g, "").slice(0, field.digits);
+        const value = digits === "" ? currentTimeSnapshot[field.key] : Number(digits);
+        currentTimeSnapshot[field.key] = Math.min(
+          field.max,
+          Math.max(field.min, value),
+        );
+        updateTimeDisplay();
       }
-    });
-  }
-
-  const minuteLengthInput = document.querySelector<HTMLInputElement>(
-    "#time-minute-length-input",
-  );
-  if (minuteLengthInput) {
-    minuteLengthInput.addEventListener("input", () => {
-      const digits = minuteLengthInput.value.replace(/\D/g, "").slice(0, 10);
-      const normalized =
-        digits === "" ? "" : String(Math.min(MAX_MINUTE_LENGTH, Number(digits)));
-      if (minuteLengthInput.value !== normalized) {
-        minuteLengthInput.value = normalized;
-      }
-    });
-
-    minuteLengthInput.addEventListener("blur", () => {
-      currentMinuteLength = clampMinuteLengthInput(
-        minuteLengthInput,
-        currentMinuteLength,
-      );
     });
   }
 
   document
     .querySelector<HTMLButtonElement>("#time-weekday-prev")
     ?.addEventListener("click", () => {
-      if (weekdayState !== "ready") {
+      if (timeSnapshotState !== "ready" || !currentTimeSnapshot) {
         return;
       }
-      currentWeekday = currentWeekday === 1 ? 7 : currentWeekday - 1;
+      currentTimeSnapshot.weekday =
+        currentTimeSnapshot.weekday === 1 ? 7 : currentTimeSnapshot.weekday - 1;
       updateTimeDisplay();
     });
 
   document
     .querySelector<HTMLButtonElement>("#time-weekday-next")
     ?.addEventListener("click", () => {
-      if (weekdayState !== "ready") {
+      if (timeSnapshotState !== "ready" || !currentTimeSnapshot) {
         return;
       }
-      currentWeekday = currentWeekday === 7 ? 1 : currentWeekday + 1;
+      currentTimeSnapshot.weekday =
+        currentTimeSnapshot.weekday === 7 ? 1 : currentTimeSnapshot.weekday + 1;
       updateTimeDisplay();
     });
 }
 
-function syncTimeValuesFromInputs(): void {
-  currentHour = clampTimeInput(
-    document.querySelector<HTMLInputElement>("#time-hour-input"),
-    currentHour,
+function syncTimeValuesFromInputs(): SaveTimeState | null {
+  if (!currentTimeSnapshot) {
+    return null;
+  }
+
+  const updated = { ...currentTimeSnapshot };
+  for (const field of TIME_INPUT_FIELDS) {
+    const input = document.querySelector<HTMLInputElement>(`#${field.id}`);
+    const digits = (input?.value ?? "").replace(/\D/g, "").slice(0, field.digits);
+    const value = digits === "" ? updated[field.key] : Number(digits);
+    updated[field.key] = Math.min(field.max, Math.max(field.min, value));
+  }
+
+  const copyFlagInput = document.querySelector<HTMLInputElement>(
+    "#time-copy-enabled-input",
   );
-  currentMinute = clampTimeInput(
-    document.querySelector<HTMLInputElement>("#time-minute-input"),
-    currentMinute,
-  );
-  currentMinuteLength = clampMinuteLengthInput(
-    document.querySelector<HTMLInputElement>("#time-minute-length-input"),
-    currentMinuteLength,
-  );
+  updated.copyFlag = copyFlagInput?.checked ?? updated.copyFlag;
+  currentTimeSnapshot = normalizeSaveTimeState(updated);
   updateTimeDisplay();
+  return currentTimeSnapshot;
 }
 
 function updateTimeDisplay(): void {
-  const hourInput = document.querySelector<HTMLInputElement>("#time-hour-input");
-  const minuteInput = document.querySelector<HTMLInputElement>("#time-minute-input");
-  const minuteLengthInput = document.querySelector<HTMLInputElement>(
-    "#time-minute-length-input",
+  const ready = timeSnapshotState === "ready" && currentTimeSnapshot !== null;
+  const placeholder =
+    timeSnapshotState === "failed"
+      ? t("load_failed")
+      : timeSnapshotState === "loading"
+        ? t("loading")
+        : "";
+
+  for (const field of TIME_INPUT_FIELDS) {
+    const input = document.querySelector<HTMLInputElement>(`#${field.id}`);
+    if (!input) {
+      continue;
+    }
+
+    input.disabled = !ready;
+    input.value = ready && currentTimeSnapshot
+      ? field.pad
+        ? padTimePart(currentTimeSnapshot[field.key])
+        : String(currentTimeSnapshot[field.key])
+      : "";
+    input.placeholder = placeholder;
+  }
+
+  const copyFlagInput = document.querySelector<HTMLInputElement>(
+    "#time-copy-enabled-input",
   );
+  if (copyFlagInput) {
+    copyFlagInput.disabled = !ready;
+    copyFlagInput.checked = ready && currentTimeSnapshot?.copyFlag === true;
+  }
+
   const weekdayValue = document.querySelector<HTMLElement>("#time-weekday-value");
   const weekdayPrev = document.querySelector<HTMLButtonElement>("#time-weekday-prev");
   const weekdayNext = document.querySelector<HTMLButtonElement>("#time-weekday-next");
 
-  const timePlaceholder =
-    currentTimeState === "failed"
-      ? t("load_failed")
-      : currentTimeState === "loading"
-        ? t("loading")
-        : "";
-
-  if (hourInput) {
-    hourInput.value = currentTimeState === "ready" ? padTimePart(currentHour) : "";
-    hourInput.placeholder = timePlaceholder;
-  }
-  if (minuteInput) {
-    minuteInput.value = currentTimeState === "ready" ? padTimePart(currentMinute) : "";
-    minuteInput.placeholder = timePlaceholder;
-  }
-  if (minuteLengthInput) {
-    minuteLengthInput.value =
-      minuteLengthState === "ready" ? String(currentMinuteLength) : "";
-    minuteLengthInput.placeholder =
-      minuteLengthState === "failed" ? t("load_failed") : timePlaceholder;
-  }
   if (weekdayValue) {
     weekdayValue.textContent =
-      weekdayState === "ready"
-        ? weekdayShortLabel(currentWeekday)
-        : weekdayState === "failed"
+      ready && currentTimeSnapshot
+        ? weekdayShortLabel(currentTimeSnapshot.weekday)
+        : timeSnapshotState === "failed"
           ? t("load_failed")
           : t("loading");
   }
   if (weekdayPrev) {
-    weekdayPrev.disabled = weekdayState !== "ready";
+    weekdayPrev.disabled = !ready;
   }
   if (weekdayNext) {
-    weekdayNext.disabled = weekdayState !== "ready";
+    weekdayNext.disabled = !ready;
+  }
+}
+
+function updateWeatherOptionLabels(): void {
+  for (const select of [
+    weatherSelectPrevious,
+    weatherSelectCurrent,
+    weatherSelectForced,
+  ]) {
+    if (!select) {
+      continue;
+    }
+
+    for (const option of Array.from(select.options)) {
+      if (option.value === "") {
+        continue;
+      }
+      if (option.value === String(FORCED_WEATHER_NONE)) {
+        option.textContent = t("save.modify.modify_save.weather.none");
+        continue;
+      }
+
+      const key = WEATHER_KEYS[Number(option.value)];
+      if (key) {
+        option.textContent = t(
+          `save.modify.modify_save.weather.types.${key}`,
+        );
+      }
+    }
+
+    refreshEnhancedSelect(select);
+  }
+}
+
+function populateWeatherSelect(
+  select: HTMLSelectElement | null,
+  includeNone: boolean,
+): void {
+  if (!select) {
+    return;
+  }
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = t("loading");
+  placeholder.disabled = true;
+  placeholder.hidden = true;
+  placeholder.selected = true;
+  select.append(placeholder);
+
+  if (includeNone) {
+    const none = document.createElement("option");
+    none.value = String(FORCED_WEATHER_NONE);
+    none.textContent = t("save.modify.modify_save.weather.none");
+    select.append(none);
+  }
+
+  WEATHER_KEYS.forEach((key, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = t(`save.modify.modify_save.weather.types.${key}`);
+    select.append(option);
+  });
+}
+
+function setWeatherSelectState(
+  select: HTMLSelectElement | null,
+  value: number,
+  state: LoadState,
+): void {
+  if (!select) {
+    return;
+  }
+
+  select.disabled = state !== "ready";
+  if (state === "ready") {
+    select.value = String(value);
+  } else {
+    const placeholder = select.options[0];
+    if (placeholder) {
+      placeholder.textContent = t(state === "failed" ? "load_failed" : "loading");
+    }
+    select.selectedIndex = 0;
+  }
+
+  refreshEnhancedSelect(select);
+}
+
+function updateWeatherDisplay(): void {
+  setWeatherSelectState(weatherSelectPrevious, weatherPrevious, weatherState);
+  setWeatherSelectState(weatherSelectCurrent, weatherCurrent, weatherState);
+  setWeatherSelectState(weatherSelectForced, weatherForced, weatherState);
+}
+
+function updateCheatDisplay(): void {
+  const input = document.querySelector<HTMLInputElement>("#cheat-flag-input");
+  const value = document.querySelector<HTMLElement>("#cheat-flag-value");
+
+  if (input) {
+    input.disabled = cheatState !== "ready";
+    input.checked = cheatState === "ready" && cheated;
+  }
+
+  if (value) {
+    value.textContent =
+      cheatState === "ready"
+        ? t(
+            cheated
+              ? "save.modify.modify_save.cheat.yes"
+              : "save.modify.modify_save.cheat.no",
+          )
+        : cheatState === "failed"
+          ? t("load_failed")
+          : t("loading");
+  }
+}
+
+function setupWorldControls(): void {
+  weatherSelectPrevious = document.querySelector<HTMLSelectElement>(
+    "#weather-previous-input",
+  );
+  weatherSelectCurrent = document.querySelector<HTMLSelectElement>(
+    "#weather-current-input",
+  );
+  weatherSelectForced = document.querySelector<HTMLSelectElement>(
+    "#weather-forced-input",
+  );
+
+  populateWeatherSelect(weatherSelectPrevious, false);
+  populateWeatherSelect(weatherSelectCurrent, false);
+  populateWeatherSelect(weatherSelectForced, true);
+
+  enhanceSelect(weatherSelectPrevious);
+  enhanceSelect(weatherSelectCurrent);
+  enhanceSelect(weatherSelectForced);
+
+  weatherSelectPrevious?.addEventListener("change", () => {
+    weatherPrevious = Number(weatherSelectPrevious?.value ?? "0");
+  });
+  weatherSelectCurrent?.addEventListener("change", () => {
+    weatherCurrent = Number(weatherSelectCurrent?.value ?? "0");
+  });
+  weatherSelectForced?.addEventListener("change", () => {
+    weatherForced = Number(
+      weatherSelectForced?.value ?? String(FORCED_WEATHER_NONE),
+    );
+  });
+
+  const cheatInput = document.querySelector<HTMLInputElement>(
+    "#cheat-flag-input",
+  );
+  cheatInput?.addEventListener("change", () => {
+    cheated = cheatInput.checked;
+    updateCheatDisplay();
+  });
+}
+
+function isWeatherId(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= MIN_WEATHER_ID &&
+    value <= MAX_WEATHER_ID
+  );
+}
+
+function isWeatherInfo(value: WeatherInfo | null): value is WeatherInfo {
+  return (
+    !!value &&
+    isWeatherId(value.previous) &&
+    isWeatherId(value.current) &&
+    (isWeatherId(value.forced) || value.forced === FORCED_WEATHER_NONE)
+  );
+}
+
+function closeWorldSelects(): void {
+  for (const select of [
+    weatherSelectPrevious,
+    weatherSelectCurrent,
+    weatherSelectForced,
+  ]) {
+    if (select) {
+      closeEnhancedSelect(select);
+    }
   }
 }
 
@@ -550,6 +737,7 @@ export async function showEditor(): Promise<void> {
       closeEnhancedSelect(control);
     }
   }
+  closeWorldSelects();
 
   hideEditorStatus();
   selection.hidden = true;
@@ -564,10 +752,13 @@ export async function showEditor(): Promise<void> {
   for (const field of STAT_FIELDS) {
     setStatLoading(field);
   }
-  currentTimeState = "loading";
-  weekdayState = "loading";
-  minuteLengthState = "loading";
+  currentTimeSnapshot = null;
+  timeSnapshotState = "loading";
+  weatherState = "loading";
+  cheatState = "loading";
   updateTimeDisplay();
+  updateWeatherDisplay();
+  updateCheatDisplay();
 
   const requests: Promise<void>[] = FIELDS.map(async (field, index) => {
     try {
@@ -615,23 +806,21 @@ export async function showEditor(): Promise<void> {
   requests.push(
     (async () => {
       try {
-        const value = await invoke<string | null>("get_current_time");
+        const value = await invoke<unknown>("get_time_state");
         if (currentRequest !== requestId) {
           return;
         }
-        const parsed = value ? parseCurrentTimeValue(value) : null;
-        if (!parsed) {
-          throw new Error("Invalid get_current_time value");
+        if (!isSaveTimeState(value)) {
+          throw new Error("Invalid get_time_state value");
         }
 
-        currentHour = parsed.hour;
-        currentMinute = parsed.minute;
-        currentTimeState = "ready";
+        currentTimeSnapshot = value;
+        timeSnapshotState = "ready";
         updateTimeDisplay();
       } catch (error) {
-        console.error("Failed to call get_current_time:", error);
+        console.error("Failed to call get_time_state:", error);
         if (currentRequest === requestId) {
-          currentTimeState = "failed";
+          timeSnapshotState = "failed";
           updateTimeDisplay();
         }
       }
@@ -641,22 +830,24 @@ export async function showEditor(): Promise<void> {
   requests.push(
     (async () => {
       try {
-        const value = await invoke<number | null>("get_weekday");
+        const value = await invoke<WeatherInfo | null>("get_weather");
         if (currentRequest !== requestId) {
           return;
         }
-        if (value === null || !Number.isInteger(value) || value < 1 || value > 7) {
-          throw new Error("Invalid get_weekday value");
+        if (!isWeatherInfo(value)) {
+          throw new Error("Invalid get_weather value");
         }
 
-        currentWeekday = value;
-        weekdayState = "ready";
-        updateTimeDisplay();
+        weatherPrevious = value.previous;
+        weatherCurrent = value.current;
+        weatherForced = value.forced;
+        weatherState = "ready";
+        updateWeatherDisplay();
       } catch (error) {
-        console.error("Failed to call get_weekday:", error);
+        console.error("Failed to call get_weather:", error);
         if (currentRequest === requestId) {
-          weekdayState = "failed";
-          updateTimeDisplay();
+          weatherState = "failed";
+          updateWeatherDisplay();
         }
       }
     })(),
@@ -665,27 +856,22 @@ export async function showEditor(): Promise<void> {
   requests.push(
     (async () => {
       try {
-        const value = await invoke<number | null>("get_minute_length");
+        const value = await invoke<boolean | null>("get_cheated");
         if (currentRequest !== requestId) {
           return;
         }
-        if (
-          value === null ||
-          !Number.isInteger(value) ||
-          value < 1 ||
-          value > MAX_MINUTE_LENGTH
-        ) {
-          throw new Error("Invalid get_minute_length value");
+        if (typeof value !== "boolean") {
+          throw new Error("Invalid get_cheated value");
         }
 
-        currentMinuteLength = value;
-        minuteLengthState = "ready";
-        updateTimeDisplay();
+        cheated = value;
+        cheatState = "ready";
+        updateCheatDisplay();
       } catch (error) {
-        console.error("Failed to call get_minute_length:", error);
+        console.error("Failed to call get_cheated:", error);
         if (currentRequest === requestId) {
-          minuteLengthState = "failed";
-          updateTimeDisplay();
+          cheatState = "failed";
+          updateCheatDisplay();
         }
       }
     })(),
@@ -778,11 +964,23 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
       query.set(`save${field.key}`, String(readStatValue(field)));
     }
 
-    syncTimeValuesFromInputs();
-    query.set("saveHour", String(currentHour));
-    query.set("saveMinute", String(currentMinute));
-    query.set("saveWeekday", String(currentWeekday));
-    query.set("saveMinuteLength", String(currentMinuteLength));
+    const timeState = syncTimeValuesFromInputs();
+    if (!timeState) {
+      showEditorStatus(
+        t("save.modify.modify_save.time.snapshot_load_failed"),
+        "error",
+      );
+      return;
+    }
+    query.set("saveTimeState", JSON.stringify(timeState));
+    query.set("saveHour", String(timeState.hour));
+    query.set("saveMinute", String(timeState.minute));
+    query.set("saveWeekday", String(timeState.weekday));
+    query.set("saveMinuteLength", String(timeState.minuteLength));
+    query.set("savePreviousWeather", String(weatherPrevious));
+    query.set("saveCurrentWeather", String(weatherCurrent));
+    query.set("saveForcedWeather", String(weatherForced));
+    query.set("saveCheated", cheated ? "1" : "0");
 
     new WebviewWindow(SLOT_WINDOW_LABEL, {
       url: `slot-picker.html?${query.toString()}`,
@@ -840,23 +1038,23 @@ async function saveEditor(): Promise<void> {
       return;
     }
   }
-  if (currentTimeState !== "ready") {
+  if (timeSnapshotState !== "ready" || !currentTimeSnapshot) {
     showEditorStatus(
-      t("save.modify.modify_save.time.now_load_failed"),
+      t("save.modify.modify_save.time.snapshot_load_failed"),
       "error",
     );
     return;
   }
-  if (weekdayState !== "ready") {
+  if (weatherState !== "ready") {
     showEditorStatus(
-      t("save.modify.modify_save.time.weekday_load_failed"),
+      t("save.modify.modify_save.weather.load_failed"),
       "error",
     );
     return;
   }
-  if (minuteLengthState !== "ready") {
+  if (cheatState !== "ready") {
     showEditorStatus(
-      t("save.modify.modify_save.time.minute_length_load_failed"),
+      t("save.modify.modify_save.cheat.load_failed"),
       "error",
     );
     return;
@@ -876,6 +1074,7 @@ export function closeEditor(notifySaves = true, animate = true): void {
       closeEnhancedSelect(control);
     }
   }
+  closeWorldSelects();
   hideEditorStatus();
   editor.hidden = true;
   selection.hidden = false;

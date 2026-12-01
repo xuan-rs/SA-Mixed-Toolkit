@@ -36,7 +36,10 @@
         "missing_driving": "No se encontró el bloque de habilidad de conducción en la partida",
         "missing_flying": "No se encontró el bloque de habilidad de vuelo en la partida",
         "missing_motorcycle": "No se encontró el bloque de habilidad de motocicleta en la partida",
-        "missing_bicycle": "No se encontró el bloque de habilidad de bicicleta en la partida"
+        "missing_bicycle": "No se encontró el bloque de habilidad de bicicleta en la partida",
+        "missing_weather": "No se encontró el bloque de datos del clima en la partida",
+        "invalid_weather": "ID de clima no válido",
+        "missing_cheat": "No se encontró el bloque del indicador de trampas en la partida"
     },
     "save": {
         "title": "Partidas",
@@ -98,6 +101,7 @@
                 "player": {
                     "title": "Jugador",
                     "money": "Dinero",
+                    "displayed_money": "Dinero (en pantalla)",
                     "health": "Barra de salud",
                     "max_health": "Salud máxima",
                     "armor": "Armadura",
@@ -119,9 +123,27 @@
                 "time": {
                     "title": "Hora",
                     "now": "Hora actual",
+                    "in_game": "Hora del juego",
+                    "month": "Mes",
+                    "day": "Día",
                     "hour": "Hora (0-23)",
                     "minute": "Minuto (0-59)",
                     "minute_length": "Duración del minuto",
+                    "copied": "Marca de tiempo copiada del juego",
+                    "copy_enabled": "Usar marca de tiempo copiada",
+                    "copied_month": "Mes copiado",
+                    "copied_day": "Día copiado",
+                    "copied_hour": "Hora copiada",
+                    "copied_minute": "Minuto copiado",
+                    "system_time": "Hora del sistema registrada en la partida",
+                    "system_year": "Año",
+                    "system_month": "Mes",
+                    "system_weekday": "Día de semana del sistema (0-6)",
+                    "system_day": "Día",
+                    "system_hour": "Hora",
+                    "system_minute": "Minuto",
+                    "system_second": "Segundo",
+                    "system_millisecond": "Milisegundo",
                     "weekday": {
                         "title": "Día de la semana",
                         "mon": "Lun",
@@ -137,7 +159,48 @@
                     "now_load_failed": "No se pudo cargar la hora actual; no se puede guardar",
                     "weekday_load_failed": "No se pudo cargar el día de la semana; no se puede guardar",
                     "minute_length_load_failed": "No se pudo cargar la duración del minuto; no se puede guardar",
+                    "snapshot_load_failed": "No se pudieron cargar todos los datos de hora; no se puede guardar",
                     "updated": "Hora actualizada"
+                },
+                "weather": {
+                    "title": "Clima",
+                    "previous": "Clima anterior",
+                    "current": "Clima actual",
+                    "forced": "Clima forzado",
+                    "none": "Sin forzar",
+                    "load_failed": "No se pudo leer el clima; no se puede guardar",
+                    "types": {
+                        "extrasunny_la": "Los Santos extra soleado",
+                        "sunny_la": "Los Santos soleado",
+                        "extrasunny_smog_la": "Los Santos extra soleado con smog",
+                        "sunny_smog_la": "Los Santos soleado con smog",
+                        "cloudy_la": "Los Santos nublado",
+                        "sunny_sf": "San Fierro soleado",
+                        "extrasunny_sf": "San Fierro extra soleado",
+                        "cloudy_sf": "San Fierro nublado",
+                        "rainy_sf": "San Fierro lluvioso",
+                        "foggy_sf": "San Fierro con niebla",
+                        "sunny_vegas": "Las Venturas soleado",
+                        "extrasunny_vegas": "Las Venturas extra soleado",
+                        "cloudy_vegas": "Las Venturas nublado",
+                        "extrasunny_countryside": "Campo extra soleado",
+                        "sunny_countryside": "Campo soleado",
+                        "cloudy_countryside": "Campo nublado",
+                        "rainy_countryside": "Campo lluvioso",
+                        "extrasunny_desert": "Desierto extra soleado",
+                        "sunny_desert": "Desierto soleado",
+                        "sandstorm_desert": "Tormenta de arena del desierto",
+                        "underwater": "Bajo el agua",
+                        "extracolours_1": "Interior 1",
+                        "extracolours_2": "Interior 2"
+                    }
+                },
+                "cheat": {
+                    "title": "Trampas",
+                    "ever": "¿Alguna vez usó trampas?",
+                    "yes": "Sí",
+                    "no": "No",
+                    "load_failed": "No se pudo leer el indicador de trampas; no se puede guardar"
                 }
             }
         }

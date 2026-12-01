@@ -36,7 +36,10 @@
         "missing_driving": "存档中未找到驾驶技能数据块",
         "missing_flying": "存档中未找到飞行技能数据块",
         "missing_motorcycle": "存档中未找到摩托技能数据块",
-        "missing_bicycle": "存档中未找到自行车技能数据块"
+        "missing_bicycle": "存档中未找到自行车技能数据块",
+        "missing_weather": "存档中未找到天气数据块",
+        "invalid_weather": "无效的天气编号",
+        "missing_cheat": "存档中未找到作弊标记数据块"
     },
     "save": {
         "title": "存档",
@@ -98,6 +101,7 @@
                 "player": {
                     "title": "玩家",
                     "money": "金钱",
+                    "displayed_money": "金钱（屏幕显示）",
                     "health": "血条",
                     "max_health": "最大健康值",
                     "armor": "盔甲值",
@@ -119,9 +123,27 @@
                 "time": {
                     "title": "时间",
                     "now": "当前时间",
+                    "in_game": "游戏内时间",
+                    "month": "月",
+                    "day": "日",
                     "hour": "时（0-23）",
                     "minute": "分（0-59）",
                     "minute_length": "时间长度",
+                    "copied": "游戏内复制时间戳",
+                    "copy_enabled": "启用复制时间戳",
+                    "copied_month": "复制月份",
+                    "copied_day": "复制日期",
+                    "copied_hour": "复制小时",
+                    "copied_minute": "复制分钟",
+                    "system_time": "存档记录的系统时间",
+                    "system_year": "年",
+                    "system_month": "月",
+                    "system_weekday": "星期编号（0-6）",
+                    "system_day": "日",
+                    "system_hour": "时",
+                    "system_minute": "分",
+                    "system_second": "秒",
+                    "system_millisecond": "毫秒",
                     "weekday": {
                         "title": "星期",
                         "mon": "一",
@@ -137,7 +159,48 @@
                     "now_load_failed": "当前时间读取失败，无法保存",
                     "weekday_load_failed": "星期读取失败，无法保存",
                     "minute_length_load_failed": "时间长度读取失败，无法保存",
+                    "snapshot_load_failed": "完整时间数据读取失败，无法保存",
                     "updated": "时间已更新"
+                },
+                "weather": {
+                    "title": "天气",
+                    "previous": "前一个天气",
+                    "current": "当前天气",
+                    "forced": "强制天气",
+                    "none": "不强制",
+                    "load_failed": "天气读取失败，无法保存",
+                    "types": {
+                        "extrasunny_la": "洛杉矶 特晴",
+                        "sunny_la": "洛杉矶 晴",
+                        "extrasunny_smog_la": "洛杉矶 特晴（雾霾）",
+                        "sunny_smog_la": "洛杉矶 晴（雾霾）",
+                        "cloudy_la": "洛杉矶 多云",
+                        "sunny_sf": "圣辉洛 晴",
+                        "extrasunny_sf": "圣辉洛 特晴",
+                        "cloudy_sf": "圣辉洛 多云",
+                        "rainy_sf": "圣辉洛 雷雨",
+                        "foggy_sf": "圣辉洛 浓雾",
+                        "sunny_vegas": "拉斯云华 晴",
+                        "extrasunny_vegas": "拉斯云华 特晴",
+                        "cloudy_vegas": "拉斯云华 阴",
+                        "extrasunny_countryside": "乡村 特晴",
+                        "sunny_countryside": "乡村 晴",
+                        "cloudy_countryside": "乡村 阴",
+                        "rainy_countryside": "乡村 雷雨",
+                        "extrasunny_desert": "沙漠 特晴",
+                        "sunny_desert": "沙漠 晴",
+                        "sandstorm_desert": "沙漠 沙尘暴",
+                        "underwater": "水下",
+                        "extracolours_1": "室内 1",
+                        "extracolours_2": "室内 2"
+                    }
+                },
+                "cheat": {
+                    "title": "作弊",
+                    "ever": "是否曾作弊",
+                    "yes": "是",
+                    "no": "否",
+                    "load_failed": "作弊标记读取失败，无法保存"
                 }
             }
         }

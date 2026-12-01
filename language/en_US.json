@@ -36,7 +36,10 @@
         "missing_driving": "The driving-skill data block was not found in the save",
         "missing_flying": "The flying-skill data block was not found in the save",
         "missing_motorcycle": "The motorcycle-skill data block was not found in the save",
-        "missing_bicycle": "The bicycle-skill data block was not found in the save"
+        "missing_bicycle": "The bicycle-skill data block was not found in the save",
+        "missing_weather": "Weather data block not found in the save",
+        "invalid_weather": "Invalid weather ID",
+        "missing_cheat": "Cheat flag block not found in the save"
     },
     "save": {
         "title": "Saves",
@@ -98,6 +101,7 @@
                 "player": {
                     "title": "Player",
                     "money": "Money",
+                    "displayed_money": "Money (Displayed)",
                     "health": "Health bar",
                     "max_health": "Max health",
                     "armor": "Armor",
@@ -119,9 +123,27 @@
                 "time": {
                     "title": "Time",
                     "now": "Current time",
+                    "in_game": "In-game time",
+                    "month": "Month",
+                    "day": "Day",
                     "hour": "Hour (0-23)",
                     "minute": "Minute (0-59)",
                     "minute_length": "Minute Length",
+                    "copied": "Copied in-game timestamp",
+                    "copy_enabled": "Use copied timestamp",
+                    "copied_month": "Copied month",
+                    "copied_day": "Copied day",
+                    "copied_hour": "Copied hour",
+                    "copied_minute": "Copied minute",
+                    "system_time": "System time recorded in save",
+                    "system_year": "Year",
+                    "system_month": "Month",
+                    "system_weekday": "System weekday (0-6)",
+                    "system_day": "Day",
+                    "system_hour": "Hour",
+                    "system_minute": "Minute",
+                    "system_second": "Second",
+                    "system_millisecond": "Millisecond",
                     "weekday": {
                         "title": "Weekday",
                         "mon": "Mon",
@@ -137,7 +159,48 @@
                     "now_load_failed": "Failed to load the current time; cannot save",
                     "weekday_load_failed": "Failed to load the weekday; cannot save",
                     "minute_length_load_failed": "Failed to load minute length; cannot save",
+                    "snapshot_load_failed": "Failed to load complete time data; cannot save",
                     "updated": "Time updated"
+                },
+                "weather": {
+                    "title": "Weather",
+                    "previous": "Previous weather",
+                    "current": "Current weather",
+                    "forced": "Forced weather",
+                    "none": "Not forced",
+                    "load_failed": "Failed to read weather; cannot save",
+                    "types": {
+                        "extrasunny_la": "Los Santos Extra Sunny",
+                        "sunny_la": "Los Santos Sunny",
+                        "extrasunny_smog_la": "Los Santos Extra Sunny Smog",
+                        "sunny_smog_la": "Los Santos Sunny Smog",
+                        "cloudy_la": "Los Santos Cloudy",
+                        "sunny_sf": "San Fierro Sunny",
+                        "extrasunny_sf": "San Fierro Extra Sunny",
+                        "cloudy_sf": "San Fierro Cloudy",
+                        "rainy_sf": "San Fierro Rainy",
+                        "foggy_sf": "San Fierro Foggy",
+                        "sunny_vegas": "Las Venturas Sunny",
+                        "extrasunny_vegas": "Las Venturas Extra Sunny",
+                        "cloudy_vegas": "Las Venturas Cloudy",
+                        "extrasunny_countryside": "Countryside Extra Sunny",
+                        "sunny_countryside": "Countryside Sunny",
+                        "cloudy_countryside": "Countryside Cloudy",
+                        "rainy_countryside": "Countryside Rainy",
+                        "extrasunny_desert": "Desert Extra Sunny",
+                        "sunny_desert": "Desert Sunny",
+                        "sandstorm_desert": "Desert Sandstorm",
+                        "underwater": "Underwater",
+                        "extracolours_1": "Interior 1",
+                        "extracolours_2": "Interior 2"
+                    }
+                },
+                "cheat": {
+                    "title": "Cheats",
+                    "ever": "Ever cheated",
+                    "yes": "Yes",
+                    "no": "No",
+                    "load_failed": "Failed to read the cheat flag; cannot save"
                 }
             }
         }

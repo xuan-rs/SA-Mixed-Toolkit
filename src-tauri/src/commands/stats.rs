@@ -13,6 +13,12 @@ pub fn get_wealth() -> Option<u32> {
 }
 
 #[tauri::command]
+pub fn get_displayed_wealth() -> Option<u32> {
+    let save_path = current_save_path()?;
+    stats::displayed_wealth(Path::new(&save_path))
+}
+
+#[tauri::command]
 pub fn get_health() -> Option<u32> {
     let save_path = current_save_path()?;
     stats::health(Path::new(&save_path))

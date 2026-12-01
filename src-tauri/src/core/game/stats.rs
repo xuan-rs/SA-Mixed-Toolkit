@@ -10,6 +10,7 @@ const BLOCK_LENGTH: usize = 5;
 const VALUE_LENGTH: usize = 4;
 const MONEY_BLOCK_INDEX: usize = 15;
 const MONEY_OFFSET_AFTER_MARKER: usize = 4;
+const DISPLAYED_MONEY_OFFSET_AFTER_MARKER: usize = 0x10;
 const STAT_BLOCK_INDEX: usize = 16;
 const HEALTH_BLOCK_INDEX: usize = 2;
 const HEALTH_OFFSET_AFTER_MARKER: usize = 0x20;
@@ -84,6 +85,14 @@ fn block_value_offset(
     (offset + VALUE_LENGTH <= data.len()).then_some(offset)
 }
 
+fn displayed_money_offset(data: &[u8]) -> Option<usize> {
+    block_value_offset(
+        data,
+        MONEY_BLOCK_INDEX,
+        DISPLAYED_MONEY_OFFSET_AFTER_MARKER,
+    )
+}
+
 // Integer stats follow the float table and are addressed by their game stat ID.
 // 整数属性位于浮点表之后，通过游戏内属性 ID 定位。
 fn int_stat_offset(data: &[u8], stat_id: usize) -> Option<usize> {
@@ -106,6 +115,21 @@ pub fn wealth(path: &Path) -> Option<u32> {
 pub fn set_wealth(data: &mut [u8], value: u32) -> Result<(), String> {
     let offset = money_offset(data).ok_or_else(|| String::from(error::MISSING_WEALTH))?;
     let value = value.min(MAX_WEALTH);
+    data[offset..offset + VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+pub fn displayed_wealth(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    let offset = displayed_money_offset(&data)?;
+    Some(u32::from_le_bytes(
+        data[offset..offset + VALUE_LENGTH].try_into().ok()?,
+    ))
+}
+
+pub fn set_displayed_wealth(data: &mut [u8], value: u32) -> Result<(), String> {
+    let offset =
+        displayed_money_offset(data).ok_or_else(|| String::from(error::MISSING_WEALTH))?;
     data[offset..offset + VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
     Ok(())
 }
@@ -512,6 +536,37 @@ mod tests {
             &data[split..],
             &calculate_checksum(&data[..split]).to_le_bytes()
         );
+    }
+
+    #[test]
+    fn displayed_wealth_uses_its_separate_screen_value_field() {
+        let mut data = build_save_data(123_456, 1.0, 1.0, 1.0);
+        let actual_money_offset = money_offset(&data).unwrap();
+        let displayed_money_offset = displayed_money_offset(&data).unwrap();
+
+        set_displayed_wealth(&mut data, u32::MAX).unwrap();
+
+        assert_eq!(
+            u32::from_le_bytes(
+                data[actual_money_offset..actual_money_offset + VALUE_LENGTH]
+                    .try_into()
+                    .unwrap()
+            ),
+            123_456
+        );
+        assert_eq!(
+            u32::from_le_bytes(
+                data[displayed_money_offset..displayed_money_offset + VALUE_LENGTH]
+                    .try_into()
+                    .unwrap()
+            ),
+            u32::MAX
+        );
+
+        let path = temp_path("displayed-wealth-read");
+        std::fs::write(&path, data).unwrap();
+        assert_eq!(displayed_wealth(&path), Some(u32::MAX));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

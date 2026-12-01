@@ -8,6 +8,7 @@ import {
 } from "./events";
 import { initI18n, onLocaleChange, t, tBackend } from "./i18n";
 import { watchThemeChanges } from "./settings";
+import { parseSaveTimeState } from "./time-state";
 
 initI18n();
 watchThemeChanges();
@@ -15,13 +16,25 @@ watchThemeChanges();
 const SLOT_COUNT = 8;
 const MIN_MINUTE_LENGTH = 1;
 const MAX_MINUTE_LENGTH = 4_294_967_295;
+const MIN_WEATHER_ID = 0;
+const MAX_WEATHER_ID = 22;
+const FORCED_WEATHER_NONE = 65_535;
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function isWeatherId(value: number): boolean {
+  return (
+    Number.isInteger(value) &&
+    value >= MIN_WEATHER_ID &&
+    value <= MAX_WEATHER_ID
+  );
+}
+
 const STAT_LIMITS = [
   { name: "saveWealth", max: 999_999_999 },
+  { name: "saveDisplayedWealth", max: 4_294_967_295 },
   { name: "saveHealth", max: 176 },
   { name: "saveMaxHealth", max: 1000 },
   { name: "saveArmor", max: 150 },
@@ -58,6 +71,13 @@ const saveMinuteLength = clampNumber(
   MIN_MINUTE_LENGTH,
   MAX_MINUTE_LENGTH,
 );
+const saveTimeState = parseSaveTimeState(params.get("saveTimeState"));
+const savePreviousWeather = Number(params.get("savePreviousWeather") ?? "0");
+const saveCurrentWeather = Number(params.get("saveCurrentWeather") ?? "0");
+const saveForcedWeather = Number(
+  params.get("saveForcedWeather") ?? String(FORCED_WEATHER_NONE),
+);
+const saveCheated = params.get("saveCheated") === "1";
 
 const title = document.querySelector<HTMLElement>("#slot-window-title");
 const subtitle = document.querySelector<HTMLElement>("#slot-window-subtitle");
@@ -185,10 +205,15 @@ async function applySlot(targetSlot: number): Promise<void> {
               saveName,
               saveVersion,
               ...statValues,
+              saveTimeState,
               saveHour,
               saveMinute,
               saveWeekday,
               saveMinuteLength,
+              savePreviousWeather,
+              saveCurrentWeather,
+              saveForcedWeather,
+              saveCheated,
               targetSlot,
             });
     if (result !== "Ok") {
@@ -221,6 +246,7 @@ async function loadSlots(): Promise<void> {
   } else if (
     !saveName.trim() ||
     !saveVersion ||
+    !saveTimeState ||
     STAT_LIMITS.some((stat) => {
       const value = statValues[stat.name];
       return !Number.isInteger(value) || value < 0 || value > stat.max;
@@ -236,7 +262,13 @@ async function loadSlots(): Promise<void> {
     saveWeekday < 1 ||
     saveWeekday > 7 ||
     saveMinuteLength < MIN_MINUTE_LENGTH ||
-    saveMinuteLength > MAX_MINUTE_LENGTH
+    saveMinuteLength > MAX_MINUTE_LENGTH ||
+    !isWeatherId(savePreviousWeather) ||
+    !isWeatherId(saveCurrentWeather) ||
+    !(
+      isWeatherId(saveForcedWeather) ||
+      saveForcedWeather === FORCED_WEATHER_NONE
+    )
   ) {
     showStatus(t("save.modify.slot_picker.missing_save"), "error");
     return;

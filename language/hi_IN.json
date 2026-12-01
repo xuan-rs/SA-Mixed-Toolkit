@@ -36,7 +36,10 @@
         "missing_driving": "सेव में ड्राइविंग कौशल का ब्लॉक नहीं मिला",
         "missing_flying": "सेव में फ़्लाइंग कौशल का ब्लॉक नहीं मिला",
         "missing_motorcycle": "सेव में मोटरसाइकिल कौशल का ब्लॉक नहीं मिला",
-        "missing_bicycle": "सेव में साइकिल कौशल का ब्लॉक नहीं मिला"
+        "missing_bicycle": "सेव में साइकिल कौशल का ब्लॉक नहीं मिला",
+        "missing_weather": "सेव में मौसम डेटा ब्लॉक नहीं मिला",
+        "invalid_weather": "अमान्य मौसम आईडी",
+        "missing_cheat": "सेव में चीट फ़्लैग ब्लॉक नहीं मिला"
     },
     "save": {
         "title": "सेव",
@@ -98,6 +101,7 @@
                 "player": {
                     "title": "खिलाड़ी",
                     "money": "पैसा",
+                    "displayed_money": "पैसा (स्क्रीन प्रदर्शन)",
                     "health": "हेल्थ बार",
                     "max_health": "अधिकतम हेल्थ",
                     "armor": "आर्मर",
@@ -119,9 +123,27 @@
                 "time": {
                     "title": "समय",
                     "now": "वर्तमान समय",
+                    "in_game": "गेम का समय",
+                    "month": "महीना",
+                    "day": "दिन",
                     "hour": "घंटा (0-23)",
                     "minute": "मिनट (0-59)",
                     "minute_length": "मिनट की लंबाई",
+                    "copied": "कॉपी किया गया गेम समय",
+                    "copy_enabled": "कॉपी किए गए समय का उपयोग करें",
+                    "copied_month": "कॉपी किया गया महीना",
+                    "copied_day": "कॉपी किया गया दिन",
+                    "copied_hour": "कॉपी किया गया घंटा",
+                    "copied_minute": "कॉपी किया गया मिनट",
+                    "system_time": "सेव में दर्ज सिस्टम समय",
+                    "system_year": "वर्ष",
+                    "system_month": "महीना",
+                    "system_weekday": "सिस्टम सप्ताह-दिन (0-6)",
+                    "system_day": "दिन",
+                    "system_hour": "घंटा",
+                    "system_minute": "मिनट",
+                    "system_second": "सेकंड",
+                    "system_millisecond": "मिलीसेकंड",
                     "weekday": {
                         "title": "सप्ताह का दिन",
                         "mon": "सो",
@@ -137,7 +159,48 @@
                     "now_load_failed": "वर्तमान समय लोड करने में विफल; सेव नहीं हो सकता",
                     "weekday_load_failed": "सप्ताह का दिन लोड करने में विफल; सेव नहीं हो सकता",
                     "minute_length_load_failed": "मिनट की लंबाई लोड करने में विफल; सेव नहीं हो सकता",
+                    "snapshot_load_failed": "पूरा समय डेटा लोड करने में विफल; सेव नहीं हो सकता",
                     "updated": "समय अपडेट हो गया"
+                },
+                "weather": {
+                    "title": "मौसम",
+                    "previous": "पिछला मौसम",
+                    "current": "वर्तमान मौसम",
+                    "forced": "ज़बरदस्ती मौसम",
+                    "none": "बलपूर्वक नहीं",
+                    "load_failed": "मौसम पढ़ा नहीं जा सका; सहेजा नहीं जा सकता",
+                    "types": {
+                        "extrasunny_la": "लॉस सैंटोस अत्यधिक धूप",
+                        "sunny_la": "लॉस सैंटोस धूप",
+                        "extrasunny_smog_la": "लॉस सैंटोस अत्यधिक धूप व धुंध",
+                        "sunny_smog_la": "लॉस सैंटोस धूप व धुंध",
+                        "cloudy_la": "लॉस सैंटोस बादल",
+                        "sunny_sf": "सैन फिएरो धूप",
+                        "extrasunny_sf": "सैन फिएरो अत्यधिक धूप",
+                        "cloudy_sf": "सैन फिएरो बादल",
+                        "rainy_sf": "सैन फिएरो बारिश",
+                        "foggy_sf": "सैन फिएरो कोहरा",
+                        "sunny_vegas": "लास वेंचुरास धूप",
+                        "extrasunny_vegas": "लास वेंचुरास अत्यधिक धूप",
+                        "cloudy_vegas": "लास वेंचुरास बादल",
+                        "extrasunny_countryside": "ग्रामीण क्षेत्र अत्यधिक धूप",
+                        "sunny_countryside": "ग्रामीण क्षेत्र धूप",
+                        "cloudy_countryside": "ग्रामीण क्षेत्र बादल",
+                        "rainy_countryside": "ग्रामीण क्षेत्र बारिश",
+                        "extrasunny_desert": "रेगिस्तान अत्यधिक धूप",
+                        "sunny_desert": "रेगिस्तान धूप",
+                        "sandstorm_desert": "रेगिस्तान रेत तूफ़ान",
+                        "underwater": "पानी के नीचे",
+                        "extracolours_1": "इंटीरियर 1",
+                        "extracolours_2": "इंटीरियर 2"
+                    }
+                },
+                "cheat": {
+                    "title": "चीट",
+                    "ever": "कभी चीट का उपयोग किया",
+                    "yes": "हाँ",
+                    "no": "नहीं",
+                    "load_failed": "चीट फ़्लैग पढ़ा नहीं जा सका; सहेजा नहीं जा सकता"
                 }
             }
         }

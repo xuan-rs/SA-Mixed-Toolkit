@@ -92,6 +92,11 @@
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
                 </div>
+                <div class="editor__option-row" data-stat="displayed-wealth" data-max="4294967295">
+                  <span class="editor__option-label" data-i18n="save.modify.modify_save.player.displayed_money">屏幕显示金钱</span>
+                  <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
+                </div>
                 <div class="editor__option-row" data-stat="health" data-max="176">
                   <span class="editor__option-label" data-i18n="save.modify.modify_save.player.health">血条</span>
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
@@ -161,75 +166,160 @@
                 aria-hidden="true"
                 inert
               >
-                <div class="editor__option-row editor__option-row--plain editor__option-row--time" data-time="current-time">
-                  <div class="editor__time-half">
-                    <span class="editor__option-label" data-i18n="save.modify.modify_save.time.now">当前时间</span>
-                    <div class="editor__time-controls">
-                      <input
-                        type="text"
-                        inputmode="numeric"
-                        id="time-hour-input"
-                        class="editor__option-number editor__time-input"
-                        value="00"
-                        data-min="0"
-                        data-max="23"
-                        data-i18n-aria="save.modify.modify_save.time.hour"
-                        aria-label="时（0-23）"
-                      />
-                      <span class="editor__time-separator" aria-hidden="true">:</span>
-                      <input
-                        type="text"
-                        inputmode="numeric"
-                        id="time-minute-input"
-                        class="editor__option-number editor__time-input"
-                        value="00"
-                        data-min="0"
-                        data-max="59"
-                        data-i18n-aria="save.modify.modify_save.time.minute"
-                        aria-label="分（0-59）"
-                      />
+                <div class="editor__time-editor">
+                  <section class="editor__time-section">
+                    <span class="editor__time-section-title" data-i18n="save.modify.modify_save.time.in_game">游戏内时间</span>
+                    <div class="editor__time-fields">
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.month">月</span>
+                        <input type="text" inputmode="numeric" id="time-month-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.month" aria-label="月" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.day">日</span>
+                        <input type="text" inputmode="numeric" id="time-day-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.day" aria-label="日" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.hour">时</span>
+                        <input type="text" inputmode="numeric" id="time-hour-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.hour" aria-label="时" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.minute">分</span>
+                        <input type="text" inputmode="numeric" id="time-minute-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.minute" aria-label="分" disabled />
+                      </label>
+                      <div class="editor__weekday-control" data-time="weekday">
+                        <span class="editor__option-label" data-i18n="save.modify.modify_save.time.weekday.title">星期</span>
+                        <div class="editor__weekday-controls">
+                          <button type="button" id="time-weekday-prev" class="editor__weekday-button" data-i18n-aria="save.modify.modify_save.time.weekday.previous" aria-label="上一天" disabled>←</button>
+                          <span id="time-weekday-value" class="editor__time-value" data-i18n="loading">读取中…</span>
+                          <button type="button" id="time-weekday-next" class="editor__weekday-button" data-i18n-aria="save.modify.modify_save.time.weekday.next" aria-label="下一天" disabled>→</button>
+                        </div>
+                      </div>
+                      <label class="editor__time-field editor__minute-length-control">
+                        <span class="editor__option-label" data-i18n="save.modify.modify_save.time.minute_length">时间长度</span>
+                        <input type="text" inputmode="numeric" id="time-minute-length-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.minute_length" aria-label="时间长度" disabled />
+                      </label>
                     </div>
-                  </div>
-                  <div class="editor__weekday-control" data-time="weekday">
-                    <span class="editor__option-label" data-i18n="save.modify.modify_save.time.weekday.title">星期</span>
-                    <div class="editor__weekday-controls">
-                      <button
-                        type="button"
-                        id="time-weekday-prev"
-                        class="editor__weekday-button"
-                        data-i18n-aria="save.modify.modify_save.time.weekday.previous"
-                        aria-label="上一天"
-                        disabled
-                      >
-                        ←
-                      </button>
-                      <span id="time-weekday-value" class="editor__time-value" data-i18n="loading">读取中…</span>
-                      <button
-                        type="button"
-                        id="time-weekday-next"
-                        class="editor__weekday-button"
-                        data-i18n-aria="save.modify.modify_save.time.weekday.next"
-                        aria-label="下一天"
-                        disabled
-                      >
-                        →
-                      </button>
+                  </section>
+                  <section class="editor__time-section">
+                    <span class="editor__time-section-title" data-i18n="save.modify.modify_save.time.copied">复制时间戳</span>
+                    <label class="editor__time-checkbox">
+                      <input type="checkbox" id="time-copy-enabled-input" data-i18n-aria="save.modify.modify_save.time.copy_enabled" aria-label="启用复制时间戳" disabled />
+                      <span data-i18n="save.modify.modify_save.time.copy_enabled">启用复制时间戳</span>
+                    </label>
+                    <div class="editor__time-fields">
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.copied_month">复制月份</span>
+                        <input type="text" inputmode="numeric" id="time-copied-month-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.copied_month" aria-label="复制月份" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.copied_day">复制日期</span>
+                        <input type="text" inputmode="numeric" id="time-copied-day-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.copied_day" aria-label="复制日期" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.copied_hour">复制小时</span>
+                        <input type="text" inputmode="numeric" id="time-copied-hour-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.copied_hour" aria-label="复制小时" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.copied_minute">复制分钟</span>
+                        <input type="text" inputmode="numeric" id="time-copied-minute-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.copied_minute" aria-label="复制分钟" disabled />
+                      </label>
                     </div>
-                  </div>
-                  <div class="editor__minute-length-control" data-time="minute-length">
-                    <span class="editor__option-label" data-i18n="save.modify.modify_save.time.minute_length">时间长度</span>
-                    <input
-                      type="text"
-                      inputmode="numeric"
-                      id="time-minute-length-input"
-                      class="editor__option-number editor__minute-length-input"
-                      value="1000"
-                      data-min="1"
-                      data-max="4294967295"
-                      data-i18n-aria="save.modify.modify_save.time.minute_length"
-                      aria-label="时间长度"
-                    />
-                  </div>
+                  </section>
+                  <section class="editor__time-section">
+                    <span class="editor__time-section-title" data-i18n="save.modify.modify_save.time.system_time">系统时间</span>
+                    <div class="editor__time-fields">
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_year">年</span>
+                        <input type="text" inputmode="numeric" id="time-system-year-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_year" aria-label="年" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_month">月</span>
+                        <input type="text" inputmode="numeric" id="time-system-month-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_month" aria-label="月" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_weekday">星期编号</span>
+                        <input type="text" inputmode="numeric" id="time-system-weekday-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_weekday" aria-label="星期编号" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_day">日</span>
+                        <input type="text" inputmode="numeric" id="time-system-day-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_day" aria-label="日" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_hour">时</span>
+                        <input type="text" inputmode="numeric" id="time-system-hour-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_hour" aria-label="时" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_minute">分</span>
+                        <input type="text" inputmode="numeric" id="time-system-minute-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_minute" aria-label="分" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_second">秒</span>
+                        <input type="text" inputmode="numeric" id="time-system-second-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_second" aria-label="秒" disabled />
+                      </label>
+                      <label class="editor__time-field">
+                        <span data-i18n="save.modify.modify_save.time.system_millisecond">毫秒</span>
+                        <input type="text" inputmode="numeric" id="time-system-millisecond-input" class="editor__option-number editor__time-input" data-i18n-aria="save.modify.modify_save.time.system_millisecond" aria-label="毫秒" disabled />
+                      </label>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+            <div class="editor__group" data-group="weather">
+              <button
+                type="button"
+                id="weather-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="weather-panel"
+              >
+                <span data-i18n="save.modify.modify_save.weather.title">天气</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="weather-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="weather-previous-input"
+                    data-i18n="save.modify.modify_save.weather.previous"
+                  >先前天气</label>
+                  <select
+                    id="weather-previous-input"
+                    class="editor__native-select"
+                    data-i18n-aria="save.modify.modify_save.weather.previous"
+                    aria-label="先前天气"
+                  ></select>
+                </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="weather-current-input"
+                    data-i18n="save.modify.modify_save.weather.current"
+                  >当前天气</label>
+                  <select
+                    id="weather-current-input"
+                    class="editor__native-select"
+                    data-i18n-aria="save.modify.modify_save.weather.current"
+                    aria-label="当前天气"
+                  ></select>
+                </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="weather-forced-input"
+                    data-i18n="save.modify.modify_save.weather.forced"
+                  >强制天气</label>
+                  <select
+                    id="weather-forced-input"
+                    class="editor__native-select"
+                    data-i18n-aria="save.modify.modify_save.weather.forced"
+                    aria-label="强制天气"
+                  ></select>
                 </div>
               </div>
             </div>
@@ -296,6 +386,41 @@
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
                 </div>
+              </div>
+            </div>
+            <div class="editor__group" data-group="cheat">
+              <button
+                type="button"
+                id="cheat-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="cheat-panel"
+              >
+                <span data-i18n="save.modify.modify_save.cheat.title">作弊</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="cheat-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <label class="editor__switch" for="cheat-flag-input">
+                  <input
+                    type="checkbox"
+                    id="cheat-flag-input"
+                    class="editor__switch-input"
+                  />
+                  <span
+                    class="editor__switch-label"
+                    data-i18n="save.modify.modify_save.cheat.ever"
+                  >是否曾作弊</span>
+                  <span
+                    id="cheat-flag-value"
+                    class="editor__switch-value"
+                    data-i18n="loading"
+                  >读取中…</span>
+                </label>
               </div>
             </div>
           </div>
