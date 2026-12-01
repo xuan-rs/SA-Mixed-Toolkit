@@ -1,6 +1,9 @@
-// Personal stat readers backed by real save fields.
+// Reads and writes personal stat fields stored in save data blocks.
+// 用于读写存档数据块中的玩家属性字段。
 
 use std::path::Path;
+
+use crate::core::error;
 
 const BLOCK_MARKER: &[u8] = b"BLOCK";
 const BLOCK_LENGTH: usize = 5;
@@ -42,6 +45,8 @@ pub const MAX_FLYING: u32 = 1000;
 pub const MAX_BIKE: u32 = 1000;
 pub const MAX_CYCLING: u32 = 1000;
 
+// Finds the byte offset of the Nth `BLOCK` marker in save data.
+// 查找存档数据中第 N 个 `BLOCK` 标记的字节偏移。
 fn find_block(index: usize, data: &[u8]) -> Option<usize> {
     let mut start = 0usize;
     let mut marker = 0usize;
@@ -63,6 +68,8 @@ fn money_offset(data: &[u8]) -> Option<usize> {
     (offset + VALUE_LENGTH <= data.len()).then_some(offset)
 }
 
+// Float stats live in a fixed-width table after the stat block marker.
+// 浮点属性按固定宽度排列在属性数据块标记之后。
 fn float_stat_offset(data: &[u8], float_index: usize) -> Option<usize> {
     let offset = find_block(STAT_BLOCK_INDEX, data)? + BLOCK_LENGTH + float_index * VALUE_LENGTH;
     (offset + VALUE_LENGTH <= data.len()).then_some(offset)
@@ -77,6 +84,8 @@ fn block_value_offset(
     (offset + VALUE_LENGTH <= data.len()).then_some(offset)
 }
 
+// Integer stats follow the float table and are addressed by their game stat ID.
+// 整数属性位于浮点表之后，通过游戏内属性 ID 定位。
 fn int_stat_offset(data: &[u8], stat_id: usize) -> Option<usize> {
     let index = stat_id.checked_sub(INT_STAT_START_ID)?;
     let offset = find_block(STAT_BLOCK_INDEX, data)?
@@ -95,7 +104,7 @@ pub fn wealth(path: &Path) -> Option<u32> {
 }
 
 pub fn set_wealth(data: &mut [u8], value: u32) -> Result<(), String> {
-    let offset = money_offset(data).ok_or_else(|| String::from("存档中未找到金钱数据块"))?;
+    let offset = money_offset(data).ok_or_else(|| String::from(error::MISSING_WEALTH))?;
     let value = value.min(MAX_WEALTH);
     data[offset..offset + VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
     Ok(())
@@ -112,6 +121,8 @@ fn read_float_stat(path: &Path, float_index: usize, max: u32) -> Option<u32> {
     Some(value.round().clamp(0.0, max as f32) as u32)
 }
 
+// Writes a clamped float stat and reports a translatable missing-block key.
+// 写入限制范围的浮点属性，并在数据块缺失时返回可翻译的错误码。
 fn set_float_stat(
     data: &mut [u8],
     float_index: usize,
@@ -141,6 +152,8 @@ fn read_block_float(
     Some(value.round().clamp(0.0, max as f32) as u32)
 }
 
+// Same as set_float_stat, but for values stored in a specific data block.
+// 与 set_float_stat 类似，但用于写入指定数据块中的数值。
 fn set_block_float(
     data: &mut [u8],
     block_index: usize,
@@ -163,6 +176,8 @@ fn read_int_stat(path: &Path, stat_id: usize, max: u32) -> Option<u32> {
     Some(value.clamp(0, max as i32) as u32)
 }
 
+// Writes a clamped integer stat addressed by its game stat ID.
+// 按游戏内属性 ID 写入限制范围的整数属性。
 fn set_int_stat(
     data: &mut [u8],
     stat_id: usize,
@@ -186,7 +201,7 @@ pub fn set_prestige(data: &mut [u8], value: u32) -> Result<(), String> {
         PRESTIGE_FLOAT_INDEX,
         value,
         MAX_PRESTIGE,
-        "存档中未找到威望数据块",
+        error::MISSING_PRESTIGE,
     )
 }
 
@@ -200,7 +215,7 @@ pub fn set_muscle(data: &mut [u8], value: u32) -> Result<(), String> {
         MUSCLE_FLOAT_INDEX,
         value,
         MAX_MUSCLE,
-        "存档中未找到肌肉数据块",
+        error::MISSING_MUSCLE,
     )
 }
 
@@ -214,7 +229,7 @@ pub fn set_max_health(data: &mut [u8], value: u32) -> Result<(), String> {
         MAX_HEALTH_FLOAT_INDEX,
         value,
         MAX_HEALTH,
-        "存档中未找到最大健康值数据块",
+        error::MISSING_MAX_HEALTH,
     )
 }
 
@@ -234,7 +249,7 @@ pub fn set_health(data: &mut [u8], value: u32) -> Result<(), String> {
         HEALTH_OFFSET_AFTER_MARKER,
         value,
         MAX_HEALTH_BAR,
-        "存档中未找到当前生命值数据块",
+        error::MISSING_HEALTH,
     )
 }
 
@@ -254,7 +269,7 @@ pub fn set_armor(data: &mut [u8], value: u32) -> Result<(), String> {
         ARMOR_OFFSET_AFTER_MARKER,
         value,
         MAX_ARMOR,
-        "存档中未找到盔甲值数据块",
+        error::MISSING_ARMOR,
     )
 }
 
@@ -268,7 +283,7 @@ pub fn set_stamina(data: &mut [u8], value: u32) -> Result<(), String> {
         STAMINA_FLOAT_INDEX,
         value,
         MAX_STAMINA,
-        "存档中未找到耐力数据块",
+        error::MISSING_STAMINA,
     )
 }
 
@@ -277,13 +292,7 @@ pub fn fat(path: &Path) -> Option<u32> {
 }
 
 pub fn set_fat(data: &mut [u8], value: u32) -> Result<(), String> {
-    set_float_stat(
-        data,
-        FAT_FLOAT_INDEX,
-        value,
-        MAX_FAT,
-        "存档中未找到肥胖数据块",
-    )
+    set_float_stat(data, FAT_FLOAT_INDEX, value, MAX_FAT, error::MISSING_FAT)
 }
 
 pub fn lung_capacity(path: &Path) -> Option<u32> {
@@ -296,7 +305,7 @@ pub fn set_lung_capacity(data: &mut [u8], value: u32) -> Result<(), String> {
         LUNG_CAPACITY_STAT_ID,
         value,
         MAX_LUNG_CAPACITY,
-        "存档中未找到肺活量数据块",
+        error::MISSING_LUNG_CAPACITY,
     )
 }
 
@@ -310,7 +319,7 @@ pub fn set_sex_appeal(data: &mut [u8], value: u32) -> Result<(), String> {
         SEX_APPEAL_FLOAT_INDEX,
         value,
         MAX_SEX_APPEAL,
-        "存档中未找到魅力数据块",
+        error::MISSING_SEX_APPEAL,
     )
 }
 
@@ -324,7 +333,7 @@ pub fn set_gambling(data: &mut [u8], value: u32) -> Result<(), String> {
         GAMBLING_FLOAT_INDEX,
         value,
         MAX_GAMBLING,
-        "存档中未找到赌技数据块",
+        error::MISSING_GAMBLING,
     )
 }
 
@@ -338,7 +347,7 @@ pub fn set_driving(data: &mut [u8], value: u32) -> Result<(), String> {
         DRIVING_STAT_ID,
         value,
         MAX_DRIVING,
-        "存档中未找到驾驶技能数据块",
+        error::MISSING_DRIVING,
     )
 }
 
@@ -352,7 +361,7 @@ pub fn set_flying(data: &mut [u8], value: u32) -> Result<(), String> {
         FLYING_STAT_ID,
         value,
         MAX_FLYING,
-        "存档中未找到飞行技能数据块",
+        error::MISSING_FLYING,
     )
 }
 
@@ -366,7 +375,7 @@ pub fn set_motorcycle(data: &mut [u8], value: u32) -> Result<(), String> {
         BIKE_STAT_ID,
         value,
         MAX_BIKE,
-        "存档中未找到摩托技能数据块",
+        error::MISSING_MOTORCYCLE,
     )
 }
 
@@ -380,14 +389,14 @@ pub fn set_bicycle(data: &mut [u8], value: u32) -> Result<(), String> {
         CYCLING_STAT_ID,
         value,
         MAX_CYCLING,
-        "存档中未找到自行车技能数据块",
+        error::MISSING_BICYCLE,
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::game::checksum::{calculate_checksum, CHECKSUM_LENGTH};
+    use crate::core::game::checksum::{CHECKSUM_LENGTH, calculate_checksum};
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
 

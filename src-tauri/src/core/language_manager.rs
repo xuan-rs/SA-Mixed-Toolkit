@@ -1,3 +1,6 @@
+// Resolves the system UI language and persists the user's locale choice.
+// 用于解析系统界面语言并持久化用户的语言选择。
+
 use serde_json::{Value, json};
 
 use super::config;
@@ -11,6 +14,8 @@ pub struct LanguageSettings {
     pub locale: String,
 }
 
+// Falls back to the default locale when a value is unsupported.
+// 当语言值不受支持时回退到默认语言。
 pub fn normalize_locale(value: &str) -> String {
     if LANGUAGES.contains(&value) {
         value.to_string()
@@ -38,6 +43,8 @@ fn locale_from_lang_id(lang_id: u16) -> String {
     locale.to_string()
 }
 
+// Detects the closest supported dictionary for the Windows UI language.
+// 为 Windows 界面语言匹配最接近的受支持词典。
 pub fn system_locale() -> String {
     #[cfg(windows)]
     {
@@ -49,6 +56,8 @@ pub fn system_locale() -> String {
     }
 }
 
+// Loads the persisted language settings, defaulting to the system language.
+// 读取已保存的语言设置，默认跟随系统语言。
 pub fn settings() -> Result<LanguageSettings, String> {
     let config = config::read_config()?;
     let language = match config.get("language") {
@@ -77,6 +86,8 @@ pub fn settings() -> Result<LanguageSettings, String> {
     Ok(LanguageSettings { use_system, locale })
 }
 
+// Persists the language settings and returns the normalized values.
+// 保存语言设置并返回规范化后的值。
 pub fn set_settings(use_system: bool, locale: &str) -> Result<LanguageSettings, String> {
     let settings = LanguageSettings {
         use_system,

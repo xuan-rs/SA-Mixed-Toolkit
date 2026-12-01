@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { EDITOR_CLOSED_EVENT, showEditor } from "./editor";
 import { SAVES_CHANGED_EVENT } from "./events";
-import { locale, onLocaleChange, t } from "./i18n";
+import { locale, onLocaleChange, t, tBackend } from "./i18n";
 
 type SavesStatus = "loading" | "ready" | "error";
 
@@ -340,7 +340,7 @@ async function deleteSave(entry: SaveEntry): Promise<void> {
   try {
     const result = await invoke<string>("delete_save", { saveId: entry.saveId });
     if (result !== "Ok") {
-      setBackendError(result);
+      setBackendError(tBackend(result));
       return;
     }
 
@@ -482,7 +482,7 @@ async function openSave(saveId: number): Promise<void> {
     const result = await invoke<string>("save_modify", { saveId });
     if (result !== "Ok") {
       clearSelection();
-      setBackendError(result);
+      setBackendError(tBackend(result));
       return;
     }
 

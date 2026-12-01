@@ -1,4 +1,5 @@
 // Tauri commands exposing personal stat readers.
+// 向前端暴露玩家属性读取命令。
 
 use std::path::Path;
 

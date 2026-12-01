@@ -1,3 +1,6 @@
+// Resolves Windows known folders used for saves and application data.
+// 用于解析存档与应用数据所需的 Windows 已知文件夹。
+
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
@@ -30,6 +33,8 @@ unsafe extern "system" {
     fn CoUninitialize();
 }
 
+// Returns the current user's Documents folder.
+// 返回当前用户的“文档”文件夹。
 pub fn documents_dir() -> Option<PathBuf> {
     unsafe {
         let hr = CoInitializeEx(ptr::null_mut(), COINIT_APARTMENTTHREADED);
@@ -56,6 +61,8 @@ pub fn documents_dir() -> Option<PathBuf> {
     }
 }
 
+// Returns the GTA San Andreas user-files directory inside Documents.
+// 返回“文档”中的 GTA San Andreas 用户文件目录。
 pub fn gtasa_user_files() -> Option<PathBuf> {
     documents_dir().map(|dir| dir.join("GTA San Andreas User Files"))
 }
@@ -69,10 +76,14 @@ fn roaming_appdata() -> Option<PathBuf> {
     }
 }
 
+// Returns this application's roaming AppData directory.
+// 返回本应用在 Roaming AppData 下的目录。
 pub fn appdata() -> Option<PathBuf> {
     roaming_appdata().map(|dir| dir.join("sa-mixed-toolkit"))
 }
 
+// Returns the full path of the persisted config file.
+// 返回持久化配置文件的完整路径。
 pub fn config_file() -> Option<PathBuf> {
     appdata().map(|dir| dir.join("config.json"))
 }

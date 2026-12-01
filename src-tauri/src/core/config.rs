@@ -1,3 +1,6 @@
+// Reads and persists UI settings in the per-user AppData config file.
+// 用于读取并保存用户 AppData 配置文件中的界面设置。
+
 use std::fs;
 
 use serde::{Deserialize, Serialize};
@@ -36,6 +39,8 @@ impl Default for PointerShadowSettings {
     }
 }
 
+// Rejects RGB channels outside the 0-255 range.
+// 拒绝超出 0-255 范围的 RGB 通道值。
 fn validate_rgb(rgb: [i16; 3]) -> Result<(), String> {
     if rgb.iter().all(|channel| (0..=255).contains(channel)) {
         Ok(())
@@ -44,6 +49,8 @@ fn validate_rgb(rgb: [i16; 3]) -> Result<(), String> {
     }
 }
 
+// Ensures pointer-shadow values stay inside their UI slider ranges.
+// 确保鼠标阴影数值位于界面滑块的允许范围内。
 fn validate_pointer_shadow(settings: PointerShadowSettings) -> Result<(), String> {
     if !(40..=400).contains(&settings.size) {
         return Err(String::from(
@@ -59,6 +66,8 @@ fn validate_pointer_shadow(settings: PointerShadowSettings) -> Result<(), String
     Ok(())
 }
 
+// Accepts only the preset scheme IDs and the supported display modes.
+// 仅接受预设配色方案 ID 与支持的显示模式。
 fn validate_appearance(settings: &AppearanceSettings) -> Result<(), String> {
     if !matches!(
         settings.scheme.as_str(),
@@ -73,6 +82,8 @@ fn validate_appearance(settings: &AppearanceSettings) -> Result<(), String> {
     Ok(())
 }
 
+// Loads the config JSON object, returning an empty object when no file exists.
+// 读取配置 JSON 对象；文件不存在时返回空对象。
 pub(crate) fn read_config() -> Result<Value, String> {
     let path =
         env::config_file().ok_or_else(|| String::from("Unable to locate the AppData directory"))?;
@@ -93,6 +104,8 @@ pub(crate) fn read_config() -> Result<Value, String> {
         .map_err(|error| format!("Failed to parse {}: {error}", path.display()))
 }
 
+// Writes the config object as pretty JSON and creates its parent directory.
+// 以带缩进的 JSON 写入配置对象，并按需创建父目录。
 pub(crate) fn write_config(config: &Value) -> Result<(), String> {
     let path =
         env::config_file().ok_or_else(|| String::from("Unable to locate the AppData directory"))?;

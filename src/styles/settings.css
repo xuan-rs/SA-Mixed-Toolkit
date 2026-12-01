@@ -36,6 +36,11 @@
   box-shadow: 0 8px 24px rgba(16, 24, 40, 0.04);
 }
 
+.settings__panel--language,
+.settings__panel--pointer-shadow {
+  align-self: start;
+}
+
 @media (max-width: 760px) {
   .settings__panels {
     grid-template-columns: 1fr;
@@ -232,6 +237,7 @@
 }
 
 .settings__select-field.editor__field {
+  position: relative;
   width: 100%;
   max-width: none;
   margin-top: 14px;

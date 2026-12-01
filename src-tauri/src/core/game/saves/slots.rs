@@ -1,3 +1,6 @@
+// Enumerates save slots and maps internal IDs to `GTASAsfN.b` paths.
+// 用于枚举存档槽位，并将内部编号映射到 `GTASAsfN.b` 路径。
+
 use serde::Serialize;
 
 use crate::core::env;
@@ -13,6 +16,8 @@ pub struct SaveEntry {
     pub name: String,
 }
 
+// Parses a `GTASAsfN.b` filename into a 1-based slot number.
+// 从 `GTASAsfN.b` 文件名解析出从 1 开始的槽位编号。
 fn save_slot(name: &str) -> Option<u32> {
     let bytes = name.as_bytes();
     if bytes.len() != 10
@@ -25,6 +30,8 @@ fn save_slot(name: &str) -> Option<u32> {
     (1..=8).contains(&slot).then_some(slot)
 }
 
+// Builds the save path for a zero-based internal save ID.
+// 根据从 0 开始的内部存档编号生成存档路径。
 pub fn get_save_path(id: &i8) -> String {
     let gtasa_dir = env::gtasa_user_files();
     format!(
@@ -34,6 +41,8 @@ pub fn get_save_path(id: &i8) -> String {
     )
 }
 
+// Returns the titles of all eight save slots, using empty strings for missing files.
+// 返回八个存档槽位的标题，缺失的槽位使用空字符串。
 pub fn get_save_slots() -> Vec<String> {
     (0i8..8)
         .map(|slot| {
@@ -43,6 +52,8 @@ pub fn get_save_slots() -> Vec<String> {
         .collect()
 }
 
+// Lists existing saves sorted by slot number.
+// 按槽位编号列出当前存在的存档。
 pub fn get_saves_name() -> Vec<SaveEntry> {
     let Some(dir) = env::gtasa_user_files() else {
         return Vec::new();

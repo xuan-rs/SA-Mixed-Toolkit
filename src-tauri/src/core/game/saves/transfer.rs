@@ -1,4 +1,9 @@
+// Copies, moves, and deletes save slots while keeping file operations safe.
+// 用于复制、移动和删除存档槽位，并保证文件操作安全。
+
 use std::path::Path;
+
+use crate::core::error;
 
 use super::format::{SaveStats, save_metadata};
 use super::slots::get_save_path;
@@ -9,6 +14,8 @@ mod recycle_bin {
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;
     use std::path::Path;
+
+    use crate::core::error;
 
     const FO_DELETE: u32 = 0x0003;
     const FOF_SILENT: u16 = 0x0004;
@@ -35,6 +42,8 @@ mod recycle_bin {
         fn SHFileOperationW(file_op: *mut ShellFileOpStructW) -> i32;
     }
 
+    // Sends a single path to the Windows Recycle Bin without extra prompts.
+    // 将单个路径发送到 Windows 回收站，且不弹出额外确认。
     pub fn move_to_recycle_bin(path: &Path) -> Result<(), String> {
         let mut wide_path: Vec<u16> = path.as_os_str().encode_wide().collect();
         // SHFileOperationW expects a double null terminator for a single path.
@@ -56,12 +65,13 @@ mod recycle_bin {
         if result == 0 && file_op.f_any_operations_aborted == 0 {
             Ok(())
         } else {
-            Err(String::from("无法移动到回收站"))
+            Err(String::from(error::RECYCLE_BIN))
         }
     }
 }
 
 // Removes a save through the Recycle Bin on Windows, with a plain delete elsewhere.
+// Windows 下通过回收站删除存档，其他平台直接删除文件。
 fn discard_file(path: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
@@ -70,10 +80,12 @@ fn discard_file(path: &Path) -> Result<(), String> {
 
     #[cfg(not(windows))]
     {
-        std::fs::remove_file(path).map_err(|_| String::from("无法删除存档文件"))
+        std::fs::remove_file(path).map_err(|_| String::from(error::DELETE_SAVE))
     }
 }
 
+// Copies a save to another slot and applies edited metadata in one step.
+// 将存档复制到目标槽位并同时写入修改后的元数据。
 pub fn save_to_slot(
     source: &Path,
     target: &Path,
@@ -82,44 +94,48 @@ pub fn save_to_slot(
     stats: &SaveStats,
 ) -> Result<(), String> {
     if source != target {
-        let data = std::fs::read(source).map_err(|_| String::from("无法读取当前存档"))?;
+        let data = std::fs::read(source).map_err(|_| String::from(error::READ_SOURCE_SAVE))?;
         if target.exists() {
             discard_file(target)?;
         }
-        std::fs::write(target, data).map_err(|_| String::from("无法写入目标槽位"))?;
+        std::fs::write(target, data).map_err(|_| String::from(error::WRITE_TARGET_SLOT))?;
     }
 
     save_metadata(target, title, version, stats)
 }
 
+// Deletes one save slot after validating the slot ID.
+// 校验槽位编号后删除对应存档槽位。
 pub fn delete_save(id: &i8) -> Result<(), String> {
     if !(0..8).contains(id) {
-        return Err(String::from("无效的存档槽位"));
+        return Err(String::from(error::INVALID_SLOT));
     }
 
     let path = get_save_path(id);
     if !Path::new(&path).exists() {
-        return Err(String::from("存档不存在..."));
+        return Err(String::from(error::SAVE_NOT_FOUND));
     }
 
     discard_file(Path::new(&path))
 }
 
+// Shared copy/move implementation; optionally removes the source slot.
+// 复制与移动的共用实现；可选删除源槽位。
 fn transfer_save(source: &i8, target: &i8, remove_source: bool) -> Result<(), String> {
     if !(0..8).contains(source) || !(0..8).contains(target) {
-        return Err(String::from("无效的存档槽位"));
+        return Err(String::from(error::INVALID_SLOT));
     }
     if source == target {
-        return Err(String::from("源槽位和目标槽位不能相同"));
+        return Err(String::from(error::SAME_SLOT));
     }
 
     let source_path = get_save_path(source);
     let target_path = get_save_path(target);
-    let data = std::fs::read(&source_path).map_err(|_| String::from("无法读取当前存档"))?;
+    let data = std::fs::read(&source_path).map_err(|_| String::from(error::READ_SOURCE_SAVE))?;
     if Path::new(&target_path).exists() {
         discard_file(Path::new(&target_path))?;
     }
-    std::fs::write(&target_path, data).map_err(|_| String::from("无法写入目标槽位"))?;
+    std::fs::write(&target_path, data).map_err(|_| String::from(error::WRITE_TARGET_SLOT))?;
 
     if remove_source {
         discard_file(Path::new(&source_path))?;
@@ -127,19 +143,23 @@ fn transfer_save(source: &i8, target: &i8, remove_source: bool) -> Result<(), St
     Ok(())
 }
 
+// Moves a save to another slot and removes the source slot.
+// 将存档移动到目标槽位并删除源槽位。
 pub fn move_save(source: &i8, target: &i8) -> Result<(), String> {
     transfer_save(source, target, true)
 }
 
+// Copies a save to another slot without removing the source.
+// 将存档复制到目标槽位并保留源槽位。
 pub fn copy_save(source: &i8, target: &i8) -> Result<(), String> {
     transfer_save(source, target, false)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::format::{title_bytes, TITLE_OFFSET, TITLE_WRITE_LENGTH, VERSION_PC_1_00_UM};
+    use super::super::format::{TITLE_OFFSET, TITLE_WRITE_LENGTH, VERSION_PC_1_00_UM, title_bytes};
     use super::*;
-    use crate::core::game::checksum::{calculate_checksum, CHECKSUM_LENGTH};
+    use crate::core::game::checksum::{CHECKSUM_LENGTH, calculate_checksum};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
@@ -232,11 +252,7 @@ mod tests {
         let result = std::fs::read(&target).unwrap();
         assert_eq!(result[120], 42);
         assert_eq!(
-            u32::from_le_bytes(
-                result[money_offset..money_offset + 4]
-                    .try_into()
-                    .unwrap()
-            ),
+            u32::from_le_bytes(result[money_offset..money_offset + 4].try_into().unwrap()),
             654_321
         );
         assert_eq!(
@@ -256,11 +272,7 @@ mod tests {
             888.0
         );
         assert_eq!(
-            f32::from_le_bytes(
-                result[muscle_offset..muscle_offset + 4]
-                    .try_into()
-                    .unwrap()
-            ),
+            f32::from_le_bytes(result[muscle_offset..muscle_offset + 4].try_into().unwrap()),
             777.0
         );
         assert_eq!(
@@ -280,7 +292,11 @@ mod tests {
             120.0
         );
         assert_eq!(
-            f32::from_le_bytes(result[stamina_offset..stamina_offset + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                result[stamina_offset..stamina_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             600.0
         );
         assert_eq!(
@@ -292,15 +308,27 @@ mod tests {
             900
         );
         assert_eq!(
-            f32::from_le_bytes(result[sex_appeal_offset..sex_appeal_offset + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                result[sex_appeal_offset..sex_appeal_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             400.0
         );
         assert_eq!(
-            f32::from_le_bytes(result[gambling_offset..gambling_offset + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                result[gambling_offset..gambling_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             650.0
         );
         assert_eq!(
-            i32::from_le_bytes(result[driving_offset..driving_offset + 4].try_into().unwrap()),
+            i32::from_le_bytes(
+                result[driving_offset..driving_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             700
         );
         assert_eq!(
@@ -308,11 +336,19 @@ mod tests {
             710
         );
         assert_eq!(
-            i32::from_le_bytes(result[motorcycle_offset..motorcycle_offset + 4].try_into().unwrap()),
+            i32::from_le_bytes(
+                result[motorcycle_offset..motorcycle_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             720
         );
         assert_eq!(
-            i32::from_le_bytes(result[bicycle_offset..bicycle_offset + 4].try_into().unwrap()),
+            i32::from_le_bytes(
+                result[bicycle_offset..bicycle_offset + 4]
+                    .try_into()
+                    .unwrap()
+            ),
             730
         );
         assert_eq!(
@@ -331,29 +367,23 @@ mod tests {
 
     #[test]
     fn delete_save_rejects_invalid_slots() {
-        assert_eq!(delete_save(&-1), Err(String::from("无效的存档槽位")));
-        assert_eq!(delete_save(&8), Err(String::from("无效的存档槽位")));
+        assert_eq!(delete_save(&-1), Err(String::from(error::INVALID_SLOT)));
+        assert_eq!(delete_save(&8), Err(String::from(error::INVALID_SLOT)));
     }
 
     #[test]
     fn move_save_rejects_same_slot() {
-        assert_eq!(
-            move_save(&0, &0),
-            Err(String::from("源槽位和目标槽位不能相同"))
-        );
+        assert_eq!(move_save(&0, &0), Err(String::from(error::SAME_SLOT)));
     }
 
     #[test]
     fn copy_save_rejects_same_slot() {
-        assert_eq!(
-            copy_save(&0, &0),
-            Err(String::from("源槽位和目标槽位不能相同"))
-        );
+        assert_eq!(copy_save(&0, &0), Err(String::from(error::SAME_SLOT)));
     }
 
     #[test]
     fn copy_save_rejects_invalid_slots() {
-        assert_eq!(copy_save(&-1, &0), Err(String::from("无效的存档槽位")));
-        assert_eq!(copy_save(&0, &8), Err(String::from("无效的存档槽位")));
+        assert_eq!(copy_save(&-1, &0), Err(String::from(error::INVALID_SLOT)));
+        assert_eq!(copy_save(&0, &8), Err(String::from(error::INVALID_SLOT)));
     }
 }

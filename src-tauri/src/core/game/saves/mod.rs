@@ -1,3 +1,6 @@
+// Save module facade: filesystem metadata plus copy, move, and delete helpers.
+// 存档模块入口：提供元数据读取以及复制、移动和删除操作。
+
 mod format;
 mod slots;
 mod transfer;

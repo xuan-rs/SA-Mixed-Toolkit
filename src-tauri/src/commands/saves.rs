@@ -1,27 +1,37 @@
 // Tauri commands for save browsing, editing, and slot operations.
+// 用于存档浏览、编辑与槽位操作的 Tauri 命令。
 
 use std::path::Path;
 use std::sync::Mutex;
 
 use crate::core;
+use crate::core::error;
 
 static SAVE_ID: Mutex<i8> = Mutex::new(0);
 
+// Returns the path of the save selected through `save_modify`.
+// 返回通过 `save_modify` 选中的存档路径。
 pub(crate) fn current_save_path() -> Option<String> {
     let id = SAVE_ID.lock().ok()?;
     Some(core::game::saves::get_save_path(&id))
 }
 
+// Lists every existing save slot with its title.
+// 列出所有现有存档槽位及其标题。
 #[tauri::command]
 pub fn get_saves_name() -> Vec<core::game::saves::SaveEntry> {
     core::game::saves::get_saves_name()
 }
 
+// Returns the title of each of the eight slots, including empty ones.
+// 返回八个槽位的标题，包含空槽位。
 #[tauri::command]
 pub fn get_save_slots() -> Vec<String> {
     core::game::saves::get_save_slots()
 }
 
+// Stores the selected save ID and verifies that the slot file exists.
+// 记录当前选中的存档编号，并检查对应槽位文件是否存在。
 #[tauri::command]
 pub fn save_modify(save_id: i8) -> String {
     // "Ok" means the save can be edited; anything else is shown as an error.
@@ -32,10 +42,12 @@ pub fn save_modify(save_id: i8) -> String {
     if core::fs::path_is_exists(&save_path) {
         String::from("Ok")
     } else {
-        String::from("存档不存在...")
+        String::from(error::SAVE_NOT_FOUND)
     }
 }
 
+// Reads the title of the currently selected save.
+// 读取当前选中存档的标题。
 #[tauri::command]
 pub fn save_modify_now_name() -> String {
     let id = SAVE_ID.lock().unwrap();
@@ -45,6 +57,8 @@ pub fn save_modify_now_name() -> String {
     core::game::saves::save_title(save_path)
 }
 
+// Reads the version signature of the currently selected save.
+// 读取当前选中存档的版本签名。
 #[tauri::command]
 pub fn save_modify_now_version() -> String {
     let id = SAVE_ID.lock().unwrap();
@@ -54,6 +68,8 @@ pub fn save_modify_now_version() -> String {
     core::game::saves::save_version(save_path)
 }
 
+// Applies edited metadata and stats to the selected save slot.
+// 将修改后的元数据与属性写入选中的存档槽位。
 #[tauri::command]
 pub fn save_modify_apply(
     save_name: String,
@@ -80,10 +96,10 @@ pub fn save_modify_apply(
     target_slot: i8,
 ) -> String {
     if save_name.trim().is_empty() {
-        return String::from("存档标题不能为空");
+        return String::from(error::EMPTY_SAVE_TITLE);
     }
     if !(0..8).contains(&target_slot) {
-        return String::from("无效的存档槽位");
+        return String::from(error::INVALID_SLOT);
     }
 
     let id = SAVE_ID.lock().unwrap();
@@ -114,12 +130,20 @@ pub fn save_modify_apply(
         weekday: Some(save_weekday),
     };
 
-    match core::game::saves::save_to_slot(source_path, target_path, &save_name, &save_version, &stats) {
+    match core::game::saves::save_to_slot(
+        source_path,
+        target_path,
+        &save_name,
+        &save_version,
+        &stats,
+    ) {
         Ok(()) => String::from("Ok"),
         Err(error) => error,
     }
 }
 
+// Deletes a save slot through the platform-specific delete path.
+// 通过平台对应的删除方式移除存档槽位。
 #[tauri::command]
 pub fn delete_save(save_id: i8) -> String {
     match core::game::saves::delete_save(&save_id) {
@@ -128,6 +152,8 @@ pub fn delete_save(save_id: i8) -> String {
     }
 }
 
+// Moves a save to another slot.
+// 将存档移动到另一个槽位。
 #[tauri::command]
 pub fn move_save(source_save_id: i8, target_slot: i8) -> String {
     match core::game::saves::move_save(&source_save_id, &target_slot) {
@@ -136,6 +162,8 @@ pub fn move_save(source_save_id: i8, target_slot: i8) -> String {
     }
 }
 
+// Copies a save to another slot.
+// 将存档复制到另一个槽位。
 #[tauri::command]
 pub fn copy_save(source_save_id: i8, target_slot: i8) -> String {
     match core::game::saves::copy_save(&source_save_id, &target_slot) {

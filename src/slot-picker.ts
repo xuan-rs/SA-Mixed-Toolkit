@@ -6,7 +6,7 @@ import {
   SAVE_SLOT_APPLIED_EVENT,
   type SaveSlotAppliedPayload,
 } from "./events";
-import { initI18n, onLocaleChange, t } from "./i18n";
+import { initI18n, onLocaleChange, t, tBackend } from "./i18n";
 import { watchThemeChanges } from "./settings";
 
 initI18n();
@@ -192,7 +192,7 @@ async function applySlot(targetSlot: number): Promise<void> {
               targetSlot,
             });
     if (result !== "Ok") {
-      showStatus(result, "error");
+      showStatus(tBackend(result), "error");
       return;
     }
 

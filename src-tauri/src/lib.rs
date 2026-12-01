@@ -1,4 +1,5 @@
-// Ah Shit, Here we go again
+// Tauri application entry point: registers commands and starts the webview.
+// Tauri 应用入口：注册命令并启动窗口。
 
 mod commands;
 mod core;

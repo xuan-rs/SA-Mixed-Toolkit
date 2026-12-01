@@ -1,6 +1,9 @@
-// In-game time and weekday readers backed by real save fields.
+// Reads and writes in-game time, weekday, and minute-length save fields.
+// 用于读取和写入存档中的游戏内时间、星期与时间长度。
 
 use std::path::Path;
+
+use crate::core::error;
 
 const BLOCK_MARKER: &[u8] = b"BLOCK";
 const BLOCK_LENGTH: usize = 5;
@@ -10,6 +13,8 @@ const HOUR_OFFSET_AFTER_MARKER: usize = 0x86;
 const MINUTE_OFFSET_AFTER_MARKER: usize = 0x87;
 const WEEKDAY_OFFSET_AFTER_MARKER: usize = 0x88;
 
+// Locates the first block payload that follows the `BLOCK` marker.
+// 定位第一个 `BLOCK` 标记之后的数据区。
 fn block_base(data: &[u8]) -> Option<usize> {
     let marker = data
         .windows(BLOCK_MARKER.len())
@@ -17,22 +22,30 @@ fn block_base(data: &[u8]) -> Option<usize> {
     Some(marker + BLOCK_LENGTH)
 }
 
+// Reads one byte from the first block payload.
+// 从第一个数据块中读取一个字节。
 fn byte_at(data: &[u8], offset_after_marker: usize) -> Option<u8> {
     let base = block_base(data)?;
     data.get(base + offset_after_marker).copied()
 }
 
+// Resolves a writable byte offset inside the first block payload.
+// 获取第一个数据块内可写入的字节偏移。
 fn byte_offset(data: &[u8], offset_after_marker: usize) -> Option<usize> {
     let base = block_base(data)?;
     let offset = base + offset_after_marker;
     (offset < data.len()).then_some(offset)
 }
 
+// Resolves a writable offset for a four-byte little-endian value.
+// 获取可写入四字节小端数值的偏移。
 fn u32_offset(data: &[u8], offset_after_marker: usize) -> Option<usize> {
     let offset = byte_offset(data, offset_after_marker)?;
     (offset + MINUTE_LENGTH_VALUE_LENGTH <= data.len()).then_some(offset)
 }
 
+// Reads the configured minute length from raw save data.
+// 从原始存档数据中读取时间长度。
 pub fn minute_length_from_data(data: &[u8]) -> Option<u32> {
     let offset = u32_offset(data, MINUTE_LENGTH_OFFSET_AFTER_MARKER)?;
     let bytes = data
@@ -42,6 +55,8 @@ pub fn minute_length_from_data(data: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(bytes))
 }
 
+// Reads and validates the clock time from raw save data.
+// 从原始存档数据中读取并校验当前时间。
 pub fn current_time_from_data(data: &[u8]) -> Option<String> {
     let hour = byte_at(data, HOUR_OFFSET_AFTER_MARKER)?;
     let minute = byte_at(data, MINUTE_OFFSET_AFTER_MARKER)?;
@@ -52,50 +67,66 @@ pub fn current_time_from_data(data: &[u8]) -> Option<String> {
     Some(format!("{hour:02}:{minute:02}"))
 }
 
+// Reads and validates the weekday value from raw save data.
+// 从原始存档数据中读取并校验星期数值。
 pub fn weekday_from_data(data: &[u8]) -> Option<u8> {
     let weekday = byte_at(data, WEEKDAY_OFFSET_AFTER_MARKER)?;
     (1..=7).contains(&weekday).then_some(weekday)
 }
 
+// Reads the minute length directly from a save file.
+// 直接从存档文件读取时间长度。
 pub fn minute_length(path: &Path) -> Option<u32> {
     let data = std::fs::read(path).ok()?;
     minute_length_from_data(&data)
 }
 
+// Reads the clock time directly from a save file.
+// 直接从存档文件读取当前时间。
 pub fn current_time(path: &Path) -> Option<String> {
     let data = std::fs::read(path).ok()?;
     current_time_from_data(&data)
 }
 
+// Reads the weekday directly from a save file.
+// 直接从存档文件读取星期数值。
 pub fn weekday(path: &Path) -> Option<u8> {
     let data = std::fs::read(path).ok()?;
     weekday_from_data(&data)
 }
 
+// Writes the minute length, returning a translatable error when the block is absent.
+// 写入时间长度；数据块缺失时返回可翻译的错误码。
 pub fn set_minute_length(data: &mut [u8], value: u32) -> Result<(), String> {
     let offset = u32_offset(data, MINUTE_LENGTH_OFFSET_AFTER_MARKER)
-        .ok_or_else(|| String::from("存档中未找到时间长度数据块"))?;
+        .ok_or_else(|| String::from(error::MISSING_MINUTE_LENGTH))?;
     data[offset..offset + MINUTE_LENGTH_VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
     Ok(())
 }
 
+// Writes the hour field and clamps it to 0-23.
+// 写入小时字段并限制在 0-23。
 pub fn set_hour(data: &mut [u8], hour: u8) -> Result<(), String> {
     let offset = byte_offset(data, HOUR_OFFSET_AFTER_MARKER)
-        .ok_or_else(|| String::from("存档中未找到当前时间数据块"))?;
+        .ok_or_else(|| String::from(error::MISSING_TIME))?;
     data[offset] = hour.min(23);
     Ok(())
 }
 
+// Writes the minute field and clamps it to 0-59.
+// 写入分钟字段并限制在 0-59。
 pub fn set_minute(data: &mut [u8], minute: u8) -> Result<(), String> {
     let offset = byte_offset(data, MINUTE_OFFSET_AFTER_MARKER)
-        .ok_or_else(|| String::from("存档中未找到当前时间数据块"))?;
+        .ok_or_else(|| String::from(error::MISSING_TIME))?;
     data[offset] = minute.min(59);
     Ok(())
 }
 
+// Writes the weekday field and clamps it to 1-7.
+// 写入星期字段并限制在 1-7。
 pub fn set_weekday(data: &mut [u8], weekday: u8) -> Result<(), String> {
     let offset = byte_offset(data, WEEKDAY_OFFSET_AFTER_MARKER)
-        .ok_or_else(|| String::from("存档中未找到星期数据块"))?;
+        .ok_or_else(|| String::from(error::MISSING_WEEKDAY))?;
     data[offset] = weekday.clamp(1, 7);
     Ok(())
 }

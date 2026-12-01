@@ -116,6 +116,17 @@ export function t(key: string, values?: Record<string, string | number>): string
   });
 }
 
+/**
+ * Translates a stable backend message key, leaving unknown text untouched.
+ * 翻译后端返回的稳定错误码；无法识别时保留原始文本。
+ */
+export function tBackend(message: string): string {
+  const resolved =
+    lookup(dictionaries[activeLocale], message) ??
+    lookup(dictionaries[DEFAULT_LOCALE], message);
+  return typeof resolved === "string" ? resolved : message;
+}
+
 function translateAttribute(root: ParentNode, attribute: string): void {
   root.querySelectorAll<HTMLElement>(`[${attribute}]`).forEach((element) => {
     const key = element.getAttribute(attribute);

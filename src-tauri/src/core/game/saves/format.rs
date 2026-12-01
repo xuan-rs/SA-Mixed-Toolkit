@@ -1,10 +1,14 @@
+// Save metadata, stat, and clock fields are applied through this module.
+// 用于统一写入存档元数据、属性与时间字段。
+
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
+use crate::core::error;
 use crate::core::game::checksum::apply_checksum;
 use crate::core::game::stats;
-use crate::core::game::time;
+use crate::core::game::world::time;
 
 pub(super) const VERSION_OFFSET: usize = 0x05;
 pub(super) const VERSION_LENGTH: usize = 4;
@@ -22,6 +26,8 @@ pub(super) const VERSION_PS2_1: &str = "ps2-v1";
 pub(super) const VERSION_PS2_2: &str = "ps2-v2";
 pub(super) const VERSION_UNKNOWN: &str = "unknown";
 
+// Decodes the title with a few common save encodings before falling back to bytes.
+// 依次尝试常见编码解码存档标题，失败时回退为逐字节文本。
 fn decode_title(raw: &[u8]) -> String {
     for encoding in [encoding_rs::UTF_8, encoding_rs::GBK, encoding_rs::BIG5] {
         let (text, had_errors) = encoding.decode_without_bom_handling(raw);
@@ -32,6 +38,8 @@ fn decode_title(raw: &[u8]) -> String {
     raw.iter().map(|&b| b as char).collect()
 }
 
+// Trims the title at the first NUL byte.
+// 在第一个 NUL 字节处截断存档标题。
 pub(super) fn title_bytes(raw: &[u8]) -> &[u8] {
     match raw.iter().position(|&b| b == 0) {
         Some(end) => &raw[..end],
@@ -40,6 +48,7 @@ pub(super) fn title_bytes(raw: &[u8]) -> &[u8] {
 }
 
 // The version is stored as a 4-byte signature at offset 0x05.
+// 存档版本以 4 字节签名形式存储在偏移 0x05 处。
 pub(super) fn version_id(raw: &[u8]) -> &'static str {
     match raw {
         [0x75, 0x81, 0xDA, 0x35] => VERSION_PC_1_00_UM,
@@ -53,6 +62,8 @@ pub(super) fn version_id(raw: &[u8]) -> &'static str {
     }
 }
 
+// Maps a known version ID back to its 4-byte signature.
+// 将已知版本 ID 转换回对应的 4 字节签名。
 pub(super) fn version_bytes(version: &str) -> Option<[u8; VERSION_LENGTH]> {
     match version {
         VERSION_PC_1_00_UM => Some([0x75, 0x81, 0xDA, 0x35]),
@@ -66,6 +77,8 @@ pub(super) fn version_bytes(version: &str) -> Option<[u8; VERSION_LENGTH]> {
     }
 }
 
+// Reads the active save version signature from the file header.
+// 从存档文件头读取当前存档版本签名。
 pub fn save_version(path: &Path) -> String {
     let mut file = match File::open(path) {
         Ok(file) => file,
@@ -80,6 +93,8 @@ pub fn save_version(path: &Path) -> String {
     version_id(&header[VERSION_OFFSET..VERSION_OFFSET + VERSION_LENGTH]).to_string()
 }
 
+// Reads the user-visible save title from the file header.
+// 从存档文件头读取用户可见的存档标题。
 pub fn save_title(path: &Path) -> String {
     let mut file = match File::open(path) {
         Ok(file) => file,
@@ -99,6 +114,7 @@ pub fn save_title(path: &Path) -> String {
 }
 
 // Keep the original encoding when the displayed title has not changed.
+// 标题未变化时保留原有编码；需要写入时按 UTF-8 截断到字段长度。
 fn encode_title(title: &str) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(title.len());
     for character in title.chars() {
@@ -112,6 +128,8 @@ fn encode_title(title: &str) -> Vec<u8> {
     bytes
 }
 
+// Optional stat and clock values collected by the editor before saving.
+// 编辑器中收集的待写入属性与时间数值。
 #[derive(Default)]
 pub struct SaveStats {
     pub wealth: Option<u32>,
@@ -136,6 +154,8 @@ pub struct SaveStats {
 }
 
 impl SaveStats {
+    // Applies every requested stat and clock field, stopping on the first failure.
+    // 写入所有请求的属性与时间字段，任一失败即停止。
     fn apply(&self, data: &mut [u8]) -> Result<(), String> {
         if let Some(value) = self.wealth {
             stats::set_wealth(data, value)?;
@@ -198,23 +218,26 @@ impl SaveStats {
     }
 }
 
+// Applies metadata and stat changes, then refreshes the save checksum.
+// 写入元数据与属性修改后重新计算存档校验和。
 pub fn save_metadata(
     path: &Path,
     title: &str,
     version: &str,
     stats: &SaveStats,
 ) -> Result<(), String> {
-    let mut data = std::fs::read(path).map_err(|_| String::from("无法读取存档文件"))?;
+    let mut data = std::fs::read(path).map_err(|_| String::from(error::READ_SAVE))?;
 
     if data.len() < TITLE_OFFSET + TITLE_WRITE_LENGTH
         || data.len() < VERSION_OFFSET + VERSION_LENGTH
     {
-        return Err(String::from("存档文件不完整，无法修改"));
+        return Err(String::from(error::INCOMPLETE_SAVE));
     }
 
     stats.apply(&mut data)?;
 
-    let signature = version_bytes(version).ok_or_else(|| String::from("未知的存档版本"))?;
+    let signature =
+        version_bytes(version).ok_or_else(|| String::from(error::UNKNOWN_SAVE_VERSION))?;
     data[VERSION_OFFSET..VERSION_OFFSET + VERSION_LENGTH].copy_from_slice(&signature);
 
     let current_title = title_bytes(&data[TITLE_OFFSET..TITLE_OFFSET + TITLE_WRITE_LENGTH]);
@@ -227,13 +250,13 @@ pub fn save_metadata(
 
     apply_checksum(&mut data);
 
-    std::fs::write(path, data).map_err(|_| String::from("无法写入存档文件"))
+    std::fs::write(path, data).map_err(|_| String::from(error::WRITE_SAVE))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::game::checksum::{calculate_checksum, CHECKSUM_LENGTH};
+    use crate::core::game::checksum::{CHECKSUM_LENGTH, calculate_checksum};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
