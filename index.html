@@ -573,8 +573,116 @@
               </label>
             </div>
           </section>
+          <section class="settings__panel settings__panel--motion">
+            <div class="settings__section">
+              <p class="content__body" data-i18n="setting.motion.title">动效</p>
+              <label class="settings__motion-setting">
+                <span data-i18n="setting.motion.theme_color_speed">主题色变换速度</span>
+                <span class="settings__motion-control">
+                  <input
+                    type="range"
+                    id="settings-theme-color-transition-speed"
+                    class="settings__motion-input"
+                    min="0"
+                    max="2000"
+                    step="10"
+                    value="550"
+                    data-i18n-aria="setting.motion.theme_color_speed"
+                    aria-label="主题色变换速度"
+                    disabled
+                  />
+                  <input
+                    type="number"
+                    id="settings-theme-color-transition-value"
+                    class="settings__motion-value"
+                    min="0"
+                    max="2000"
+                    step="10"
+                    value="550"
+                    data-i18n-aria="setting.motion.theme_color_speed"
+                    aria-label="主题色变换速度"
+                    disabled
+                  />
+                  <span class="settings__motion-unit" aria-hidden="true">ms</span>
+                </span>
+              </label>
+              <label class="settings__motion-setting">
+                <span data-i18n="setting.motion.light_dark_speed">深浅色变换速度</span>
+                <span class="settings__motion-control">
+                  <input
+                    type="range"
+                    id="settings-light-dark-transition-speed"
+                    class="settings__motion-input"
+                    min="0"
+                    max="2000"
+                    step="10"
+                    value="550"
+                    data-i18n-aria="setting.motion.light_dark_speed"
+                    aria-label="深浅色变换速度"
+                    disabled
+                  />
+                  <input
+                    type="number"
+                    id="settings-light-dark-transition-value"
+                    class="settings__motion-value"
+                    min="0"
+                    max="2000"
+                    step="10"
+                    value="550"
+                    data-i18n-aria="setting.motion.light_dark_speed"
+                    aria-label="深浅色变换速度"
+                    disabled
+                  />
+                  <span class="settings__motion-unit" aria-hidden="true">ms</span>
+                </span>
+              </label>
+            </div>
+          </section>
         </div>
       </section>
     </div>
+    <dialog
+      id="delete-confirm-dialog"
+      class="delete-confirm-dialog"
+      aria-labelledby="delete-confirm-title"
+      aria-describedby="delete-confirm-message"
+    >
+      <div class="delete-confirm-dialog__content">
+        <div class="delete-confirm-dialog__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="m19 6-1 14H6L5 6" />
+            <path d="M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="delete-confirm-title" data-i18n="save.modify.delete_confirm_title">
+          删除存档？
+        </h2>
+        <p id="delete-confirm-message"></p>
+        <form method="dialog" class="delete-confirm-dialog__actions">
+          <button
+            type="submit"
+            value="cancel"
+            class="delete-confirm-dialog__button"
+            data-i18n="save.modify.delete_cancel"
+            autofocus
+          >取消</button>
+          <button
+            type="submit"
+            value="delete"
+            class="delete-confirm-dialog__button delete-confirm-dialog__button--delete"
+            data-i18n="save.modify.delete"
+          >删除</button>
+        </form>
+      </div>
+    </dialog>
   </body>
 </html>

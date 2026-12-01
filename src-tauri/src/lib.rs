@@ -5,8 +5,9 @@ mod commands;
 mod core;
 
 use commands::config::{
-    color_scheme, get_appearance_settings, get_color_scheme, get_pointer_shadow_settings,
-    set_appearance_settings, set_pointer_shadow_settings,
+    color_scheme, get_appearance_settings, get_color_scheme, get_light_dark_transition_speed,
+    get_pointer_shadow_settings, get_theme_color_transition_speed, set_appearance_settings,
+    set_light_dark_transition_speed, set_pointer_shadow_settings, set_theme_color_transition_speed,
 };
 use commands::language::{get_language_settings, get_system_language, set_language_settings};
 use commands::saves::{
@@ -61,6 +62,10 @@ pub fn run() {
             set_pointer_shadow_settings,
             get_appearance_settings,
             set_appearance_settings,
+            get_theme_color_transition_speed,
+            set_theme_color_transition_speed,
+            get_light_dark_transition_speed,
+            set_light_dark_transition_speed,
             get_language_settings,
             set_language_settings,
             get_system_language,

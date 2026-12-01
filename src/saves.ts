@@ -328,16 +328,12 @@ function createActionButton(
 }
 
 async function deleteSave(entry: SaveEntry): Promise<void> {
-  if (
-    !window.confirm(
-      t("save.modify.delete_confirm", { slot: entry.slot }),
-    )
-  ) {
-    return;
-  }
-
-  setBackendError(null);
   try {
+    if (!(await confirmDeleteSave(entry))) {
+      return;
+    }
+
+    setBackendError(null);
     const result = await invoke<string>("delete_save", { saveId: entry.saveId });
     if (result !== "Ok") {
       setBackendError(tBackend(result));
@@ -352,6 +348,31 @@ async function deleteSave(entry: SaveEntry): Promise<void> {
     const detail = error instanceof Error ? error.message : String(error);
     setBackendError(detail);
   }
+}
+
+function confirmDeleteSave(entry: SaveEntry): Promise<boolean> {
+  const dialog = document.querySelector<HTMLDialogElement>(
+    "#delete-confirm-dialog",
+  );
+  const title = dialog?.querySelector<HTMLElement>("#delete-confirm-title");
+  const message = dialog?.querySelector<HTMLElement>("#delete-confirm-message");
+
+  if (!dialog || !title || !message) {
+    throw new Error("Delete confirmation dialog is unavailable");
+  }
+
+  title.textContent = t("save.modify.delete_confirm_title");
+  message.textContent = t("save.modify.delete_confirm", { slot: entry.slot });
+  dialog.returnValue = "";
+
+  return new Promise((resolve) => {
+    dialog.addEventListener(
+      "close",
+      () => resolve(dialog.returnValue === "delete"),
+      { once: true },
+    );
+    dialog.showModal();
+  });
 }
 
 async function openTransferWindow(

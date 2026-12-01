@@ -54,7 +54,9 @@
             "move": "मूव करें",
             "copy": "कॉपी करें",
             "delete": "हटाएँ",
+            "delete_confirm_title": "सेव हटाएँ?",
             "delete_confirm": "क्या स्लॉट {slot} की सेव को रीसायकल बिन में भेजना है?",
+            "delete_cancel": "रद्द करें",
             "move_window_title": "सेव मूव करें",
             "copy_window_title": "सेव कॉपी करें",
             "slot": "स्लॉट {slot}",
@@ -232,6 +234,11 @@
             "title": "पॉइंटर शैडो",
             "size": "आकार",
             "strength": "तीव्रता"
+        },
+        "motion": {
+            "title": "एनिमेशन",
+            "theme_color_speed": "थीम रंग संक्रमण गति",
+            "light_dark_speed": "लाइट/डार्क संक्रमण गति"
         },
         "schemes": {
             "aurora": "नेबुला नीला",

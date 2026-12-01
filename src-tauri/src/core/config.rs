@@ -82,6 +82,45 @@ fn validate_appearance(settings: &AppearanceSettings) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_transition_speed(speed_ms: u16) -> Result<(), String> {
+    if speed_ms > 2000 {
+        return Err(String::from(
+            "Transition speed must be between 0 and 2000 milliseconds",
+        ));
+    }
+
+    Ok(())
+}
+
+fn get_transition_speed(key: &str) -> Result<Option<u16>, String> {
+    let config = read_config()?;
+    let object = config
+        .as_object()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    let Some(value) = object.get(key) else {
+        return Ok(None);
+    };
+
+    let speed_ms = value
+        .as_u64()
+        .and_then(|value| u16::try_from(value).ok())
+        .ok_or_else(|| format!("{key} must be an unsigned integer"))?;
+    validate_transition_speed(speed_ms)?;
+    Ok(Some(speed_ms))
+}
+
+fn set_transition_speed(key: &str, speed_ms: u16) -> Result<u16, String> {
+    validate_transition_speed(speed_ms)?;
+
+    let mut config = read_config()?;
+    let object = config
+        .as_object_mut()
+        .ok_or_else(|| String::from("Config root must be a JSON object"))?;
+    object.insert(String::from(key), json!(speed_ms));
+    write_config(&config)?;
+    Ok(speed_ms)
+}
+
 // Loads the config JSON object, returning an empty object when no file exists.
 // 读取配置 JSON 对象；文件不存在时返回空对象。
 pub(crate) fn read_config() -> Result<Value, String> {
@@ -229,6 +268,22 @@ pub fn set_appearance_settings(scheme: String, mode: String) -> Result<Appearanc
     Ok(settings)
 }
 
+pub fn get_theme_color_transition_speed() -> Result<Option<u16>, String> {
+    get_transition_speed("theme_color_transition_speed")
+}
+
+pub fn set_theme_color_transition_speed(speed_ms: u16) -> Result<u16, String> {
+    set_transition_speed("theme_color_transition_speed", speed_ms)
+}
+
+pub fn get_light_dark_transition_speed() -> Result<Option<u16>, String> {
+    get_transition_speed("light_dark_transition_speed")
+}
+
+pub fn set_light_dark_transition_speed(speed_ms: u16) -> Result<u16, String> {
+    set_transition_speed("light_dark_transition_speed", speed_ms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,5 +330,12 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    #[test]
+    fn validates_transition_speeds() {
+        assert!(validate_transition_speed(0).is_ok());
+        assert!(validate_transition_speed(2000).is_ok());
+        assert!(validate_transition_speed(2001).is_err());
     }
 }

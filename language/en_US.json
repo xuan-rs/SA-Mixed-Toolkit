@@ -54,7 +54,9 @@
             "move": "Move",
             "copy": "Copy",
             "delete": "Delete",
+            "delete_confirm_title": "Delete save?",
             "delete_confirm": "Move the save in slot {slot} to the Recycle Bin?",
+            "delete_cancel": "Cancel",
             "move_window_title": "Move save",
             "copy_window_title": "Copy save",
             "slot": "Slot {slot}",
@@ -232,6 +234,11 @@
             "title": "Pointer shadow",
             "size": "Size",
             "strength": "Strength"
+        },
+        "motion": {
+            "title": "Motion",
+            "theme_color_speed": "Theme color transition speed",
+            "light_dark_speed": "Light/dark transition speed"
         },
         "schemes": {
             "aurora": "Nebula blue",

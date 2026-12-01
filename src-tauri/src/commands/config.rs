@@ -47,3 +47,23 @@ pub fn get_appearance_settings() -> Result<Option<AppearanceSettings>, String> {
 pub fn set_appearance_settings(scheme: String, mode: String) -> Result<AppearanceSettings, String> {
     config::set_appearance_settings(scheme, mode)
 }
+
+#[tauri::command]
+pub fn get_theme_color_transition_speed() -> Result<Option<u16>, String> {
+    config::get_theme_color_transition_speed()
+}
+
+#[tauri::command]
+pub fn set_theme_color_transition_speed(speed_ms: u16) -> Result<u16, String> {
+    config::set_theme_color_transition_speed(speed_ms)
+}
+
+#[tauri::command]
+pub fn get_light_dark_transition_speed() -> Result<Option<u16>, String> {
+    config::get_light_dark_transition_speed()
+}
+
+#[tauri::command]
+pub fn set_light_dark_transition_speed(speed_ms: u16) -> Result<u16, String> {
+    config::set_light_dark_transition_speed(speed_ms)
+}

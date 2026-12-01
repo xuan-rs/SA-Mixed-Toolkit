@@ -19,11 +19,19 @@ const CUSTOM_COLOR_KEY = "sa-mixed-toolkit-custom-color";
 const LEGACY_POINTER_SHADOW_STORAGE_KEY = "sa-mixed-toolkit-pointer-shadow";
 const LEGACY_POINTER_SHADOW_STRENGTH_STORAGE_KEY =
   "sa-mixed-toolkit-pointer-shadow-strength";
+const THEME_COLOR_TRANSITION_SPEED_STORAGE_KEY =
+  "sa-mixed-toolkit-theme-color-transition-speed";
+const LIGHT_DARK_TRANSITION_SPEED_STORAGE_KEY =
+  "sa-mixed-toolkit-light-dark-transition-speed";
 const DEFAULT_POINTER_SHADOW_SIZE = 120;
 const MIN_POINTER_SHADOW_SIZE = 40;
 const MAX_POINTER_SHADOW_SIZE = 400;
 const DEFAULT_POINTER_SHADOW_STRENGTH = 10;
 const MAX_POINTER_SHADOW_STRENGTH = 100;
+const DEFAULT_THEME_COLOR_TRANSITION_SPEED = 550;
+const DEFAULT_LIGHT_DARK_TRANSITION_SPEED = 550;
+const MIN_TRANSITION_SPEED = 0;
+const MAX_TRANSITION_SPEED = 2000;
 const DEFAULT_SCHEME = "violet";
 const DEFAULT_MODE = "light";
 const CUSTOM_SCHEME_ID = "custom";
@@ -62,6 +70,9 @@ let savedAppearanceSettings: AppearanceSettings = {
 };
 let appearanceLoaded = false;
 let appearanceSaveQueue = Promise.resolve();
+let motionSettingsSaveQueue = Promise.resolve();
+let themeColorTransitionSpeed = DEFAULT_THEME_COLOR_TRANSITION_SPEED;
+let lightDarkTransitionSpeed = DEFAULT_LIGHT_DARK_TRANSITION_SPEED;
 
 const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
@@ -332,7 +343,7 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown;
 };
 
-function revealAppearanceChange(update: () => void): void {
+function revealAppearanceChange(update: () => void, duration: number): void {
   const root = document.documentElement;
   const width = window.innerWidth;
   const height = window.innerHeight;
@@ -345,6 +356,7 @@ function revealAppearanceChange(update: () => void): void {
   root.style.setProperty("--mode-reveal-x", `${x}px`);
   root.style.setProperty("--mode-reveal-y", `${y}px`);
   root.style.setProperty("--mode-reveal-radius", `${radius}px`);
+  root.style.setProperty("--appearance-transition-duration", `${duration}ms`);
 
   const transitionDocument = document as ViewTransitionDocument;
   if (transitionDocument.startViewTransition) {
@@ -720,6 +732,184 @@ function setupPointerShadowSettings(
   }
 }
 
+interface TransitionSpeedSetting {
+  defaultValue: number;
+  getCommand: string;
+  setCommand: string;
+  storageKey: string;
+  settingName: string;
+}
+
+function isValidTransitionSpeed(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= MIN_TRANSITION_SPEED &&
+    value <= MAX_TRANSITION_SPEED
+  );
+}
+
+function persistTransitionSpeed(
+  setting: TransitionSpeedSetting,
+  speed: number,
+): Promise<number> {
+  const request = motionSettingsSaveQueue.then(async () => {
+    const saved = await invoke<number>(setting.setCommand, { speedMs: speed });
+    if (!isValidTransitionSpeed(saved)) {
+      throw new Error(`Invalid ${setting.settingName} returned by backend`);
+    }
+    return saved;
+  });
+  motionSettingsSaveQueue = request.then(
+    () => undefined,
+    () => undefined,
+  );
+  return request;
+}
+
+function setupTransitionSpeed(
+  input: HTMLInputElement,
+  valueInput: HTMLInputElement,
+  setting: TransitionSpeedSetting,
+  applySpeed: (value: number) => void,
+): void {
+  let speed = setting.defaultValue;
+
+  const apply = (): void => {
+    input.value = String(speed);
+    valueInput.value = String(speed);
+    applySpeed(speed);
+  };
+
+  const persist = (): void => {
+    const snapshot = speed;
+    if (!isTauri()) {
+      writeStored(setting.storageKey, String(snapshot));
+      return;
+    }
+
+    void persistTransitionSpeed(setting, snapshot).catch((error) =>
+      console.error(`Failed to save ${setting.settingName}:`, error),
+    );
+  };
+
+  input.addEventListener("input", () => {
+    const value = input.valueAsNumber;
+    if (isValidTransitionSpeed(value)) {
+      speed = value;
+      apply();
+    }
+  });
+  input.addEventListener("change", persist);
+  valueInput.addEventListener("input", () => {
+    const value = valueInput.valueAsNumber;
+    if (
+      isValidTransitionSpeed(value) &&
+      value % Number(valueInput.step) === 0
+    ) {
+      speed = value;
+      input.value = String(speed);
+      applySpeed(speed);
+    }
+  });
+  valueInput.addEventListener("change", () => {
+    const value = valueInput.valueAsNumber;
+    if (!Number.isFinite(value)) {
+      apply();
+      return;
+    }
+
+    speed = Math.max(
+      MIN_TRANSITION_SPEED,
+      Math.min(MAX_TRANSITION_SPEED, Math.round(value / 10) * 10),
+    );
+    apply();
+    persist();
+  });
+
+  if (!isTauri()) {
+    input.disabled = false;
+    valueInput.disabled = false;
+    const stored = readStored(setting.storageKey);
+    const storedValue = stored === null ? NaN : Number(stored);
+    if (isValidTransitionSpeed(storedValue)) {
+      speed = storedValue;
+    }
+    apply();
+    return;
+  }
+
+  input.disabled = true;
+  valueInput.disabled = true;
+  void (async () => {
+    try {
+      const stored = await invoke<number | null>(setting.getCommand);
+      if (stored === null) {
+        speed = await persistTransitionSpeed(setting, speed);
+      } else if (isValidTransitionSpeed(stored)) {
+        speed = stored;
+      } else {
+        throw new Error(`Invalid ${setting.settingName} returned by backend`);
+      }
+    } catch (error) {
+      console.error(`Failed to load ${setting.settingName}:`, error);
+    } finally {
+      apply();
+      input.disabled = false;
+      valueInput.disabled = false;
+    }
+  })();
+}
+
+function setupMotionSettings(): void {
+  const themeColorInput = document.querySelector<HTMLInputElement>(
+    "#settings-theme-color-transition-speed",
+  );
+  const themeColorValueInput = document.querySelector<HTMLInputElement>(
+    "#settings-theme-color-transition-value",
+  );
+  const lightDarkInput = document.querySelector<HTMLInputElement>(
+    "#settings-light-dark-transition-speed",
+  );
+  const lightDarkValueInput = document.querySelector<HTMLInputElement>(
+    "#settings-light-dark-transition-value",
+  );
+
+  if (themeColorInput && themeColorValueInput) {
+    setupTransitionSpeed(
+      themeColorInput,
+      themeColorValueInput,
+      {
+        defaultValue: DEFAULT_THEME_COLOR_TRANSITION_SPEED,
+        getCommand: "get_theme_color_transition_speed",
+        setCommand: "set_theme_color_transition_speed",
+        storageKey: THEME_COLOR_TRANSITION_SPEED_STORAGE_KEY,
+        settingName: "theme color transition speed",
+      },
+      (value) => {
+        themeColorTransitionSpeed = value;
+      },
+    );
+  }
+
+  if (lightDarkInput && lightDarkValueInput) {
+    setupTransitionSpeed(
+      lightDarkInput,
+      lightDarkValueInput,
+      {
+        defaultValue: DEFAULT_LIGHT_DARK_TRANSITION_SPEED,
+        getCommand: "get_light_dark_transition_speed",
+        setCommand: "set_light_dark_transition_speed",
+        storageKey: LIGHT_DARK_TRANSITION_SPEED_STORAGE_KEY,
+        settingName: "light/dark transition speed",
+      },
+      (value) => {
+        lightDarkTransitionSpeed = value;
+      },
+    );
+  }
+}
+
 export function setupSettings(): void {
   savedAppearanceSettings = {
     scheme: readSavedScheme(),
@@ -745,6 +935,7 @@ export function setupSettings(): void {
   if (pointerShadowInput && pointerShadowStrengthInput) {
     setupPointerShadowSettings(pointerShadowInput, pointerShadowStrengthInput);
   }
+  setupMotionSettings();
 
   colorInput.type = "color";
   colorInput.className = "settings__color-input";
@@ -884,7 +1075,7 @@ export function setupSettings(): void {
         applyAppearance(currentAppearance().scheme, mode.id);
         persistAppearanceSettings();
         updateSelection();
-      });
+      }, lightDarkTransitionSpeed);
     });
 
     modeButtons.push(button);
@@ -917,7 +1108,7 @@ export function setupSettings(): void {
           persistAppearanceSettings();
         }
         updateSelection();
-      });
+      }, themeColorTransitionSpeed);
 
       if (scheme.id === CUSTOM_SCHEME_ID) {
         colorInput.value = readCustomColor();

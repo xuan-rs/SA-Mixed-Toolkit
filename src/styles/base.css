@@ -169,7 +169,7 @@
   color-scheme: light;
 }
 
-/* Display-mode switch: the new theme grows from a tiny random circle. */
+/* Color-scheme changes reveal the new theme from a small random circle. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -182,7 +182,9 @@
 
 ::view-transition-new(root) {
   z-index: 2;
-  animation: mode-circle-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mode-circle-reveal
+    var(--appearance-transition-duration, 550ms)
+    cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes mode-circle-reveal {

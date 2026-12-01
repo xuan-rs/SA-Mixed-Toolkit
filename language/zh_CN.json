@@ -54,7 +54,9 @@
             "move": "移动",
             "copy": "复制",
             "delete": "删除",
+            "delete_confirm_title": "删除存档？",
             "delete_confirm": "确定将槽位 {slot} 的存档移到回收站吗？",
+            "delete_cancel": "取消",
             "move_window_title": "移动存档",
             "copy_window_title": "复制存档",
             "slot": "槽位 {slot}",
@@ -232,6 +234,11 @@
             "title": "鼠标阴影",
             "size": "大小",
             "strength": "力度"
+        },
+        "motion": {
+            "title": "动效",
+            "theme_color_speed": "主题色变换速度",
+            "light_dark_speed": "深浅色变换速度"
         },
         "schemes": {
             "aurora": "星云蓝",

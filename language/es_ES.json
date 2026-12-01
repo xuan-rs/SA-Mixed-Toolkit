@@ -54,7 +54,9 @@
             "move": "Mover",
             "copy": "Copiar",
             "delete": "Eliminar",
+            "delete_confirm_title": "¿Eliminar esta partida?",
             "delete_confirm": "¿Mover la partida de la ranura {slot} a la Papelera de reciclaje?",
+            "delete_cancel": "Cancelar",
             "move_window_title": "Mover partida",
             "copy_window_title": "Copiar partida",
             "slot": "Ranura {slot}",
@@ -232,6 +234,11 @@
             "title": "Sombra del puntero",
             "size": "Tamaño",
             "strength": "Intensidad"
+        },
+        "motion": {
+            "title": "Animación",
+            "theme_color_speed": "Velocidad de transición del color",
+            "light_dark_speed": "Velocidad de transición claro/oscuro"
         },
         "schemes": {
             "aurora": "Azul nebulosa",
