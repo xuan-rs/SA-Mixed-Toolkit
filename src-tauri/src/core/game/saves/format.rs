@@ -17,6 +17,20 @@ pub(super) const VERSION_LENGTH: usize = 4;
 pub(super) const TITLE_OFFSET: usize = 0x09;
 pub(super) const TITLE_LENGTH: usize = 100;
 pub(super) const TITLE_WRITE_LENGTH: usize = 96;
+const BLOCK_MARKER: &[u8] = b"BLOCK";
+const BLOCK_LENGTH: usize = 5;
+const MISSION_PACK_OFFSET_AFTER_MARKER: usize = 0x0068;
+const GAME_SPEED_OFFSET_AFTER_MARKER: usize = 0x0098;
+const GAME_SPEED_LENGTH: usize = 4;
+const TICK_TIME_OFFSET_AFTER_MARKER: usize = 0x00a0;
+const TICK_TIME_LENGTH: usize = 4;
+const FRAME_COUNTER_OFFSET_AFTER_MARKER: usize = 0x00a4;
+const FRAME_COUNTER_LENGTH: usize = 4;
+const VEHICLE_CAMERA_VIEW_OFFSET_AFTER_MARKER: usize = 0x00bc;
+const VEHICLE_CAMERA_VIEW_LENGTH: usize = 4;
+const ON_FOOT_CAMERA_VIEW_OFFSET_AFTER_MARKER: usize = 0x00c0;
+const ON_FOOT_CAMERA_VIEW_LENGTH: usize = 4;
+const GERMAN_VERSION_FLAG_OFFSET_AFTER_MARKER: usize = 0x00ed;
 
 pub(super) const VERSION_PC_1_00_UM: &str = "v1.0-um-exe";
 pub(super) const VERSION_PC_1_00_M: &str = "v1.0-m-exe";
@@ -115,6 +129,235 @@ pub fn save_title(path: &Path) -> String {
     decode_title(raw)
 }
 
+fn german_version_flag_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(GERMAN_VERSION_FLAG_OFFSET_AFTER_MARKER)?;
+    (offset < data.len()).then_some(offset)
+}
+
+fn mission_pack_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(MISSION_PACK_OFFSET_AFTER_MARKER)?;
+    (offset < data.len()).then_some(offset)
+}
+
+fn game_speed_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(GAME_SPEED_OFFSET_AFTER_MARKER)?;
+    offset
+        .checked_add(GAME_SPEED_LENGTH)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn frame_counter_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(FRAME_COUNTER_OFFSET_AFTER_MARKER)?;
+    offset
+        .checked_add(FRAME_COUNTER_LENGTH)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn vehicle_camera_view_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(VEHICLE_CAMERA_VIEW_OFFSET_AFTER_MARKER)?;
+    offset
+        .checked_add(VEHICLE_CAMERA_VIEW_LENGTH)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn on_foot_camera_view_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(ON_FOOT_CAMERA_VIEW_OFFSET_AFTER_MARKER)?;
+    offset
+        .checked_add(ON_FOOT_CAMERA_VIEW_LENGTH)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn on_foot_camera_view_from_data(data: &[u8]) -> Option<u32> {
+    let offset = on_foot_camera_view_offset(data)?;
+    let bytes = data.get(offset..offset + ON_FOOT_CAMERA_VIEW_LENGTH)?;
+    Some(u32::from_le_bytes(bytes.try_into().ok()?))
+}
+
+pub fn on_foot_camera_view(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    on_foot_camera_view_from_data(&data)
+}
+
+pub(super) fn set_on_foot_camera_view(data: &mut [u8], value: u32) -> Result<(), String> {
+    if !(1..=4).contains(&value) {
+        return Err(String::from(error::INVALID_ON_FOOT_CAMERA_VIEW));
+    }
+
+    let offset = on_foot_camera_view_offset(data)
+        .ok_or_else(|| String::from(error::MISSING_ON_FOOT_CAMERA_VIEW))?;
+    data[offset..offset + ON_FOOT_CAMERA_VIEW_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+fn vehicle_camera_view_from_data(data: &[u8]) -> Option<u32> {
+    let offset = vehicle_camera_view_offset(data)?;
+    let bytes = data.get(offset..offset + VEHICLE_CAMERA_VIEW_LENGTH)?;
+    Some(u32::from_le_bytes(bytes.try_into().ok()?))
+}
+
+pub fn vehicle_camera_view(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    vehicle_camera_view_from_data(&data)
+}
+
+pub(super) fn set_vehicle_camera_view(data: &mut [u8], value: u32) -> Result<(), String> {
+    if value > 4 {
+        return Err(String::from(error::INVALID_VEHICLE_CAMERA_VIEW));
+    }
+
+    let offset = vehicle_camera_view_offset(data)
+        .ok_or_else(|| String::from(error::MISSING_VEHICLE_CAMERA_VIEW))?;
+    data[offset..offset + VEHICLE_CAMERA_VIEW_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+fn frame_counter_from_data(data: &[u8]) -> Option<u32> {
+    let offset = frame_counter_offset(data)?;
+    let bytes = data.get(offset..offset + FRAME_COUNTER_LENGTH)?;
+    Some(u32::from_le_bytes(bytes.try_into().ok()?))
+}
+
+pub fn frame_counter(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    frame_counter_from_data(&data)
+}
+
+pub(super) fn set_frame_counter(data: &mut [u8], value: u32) -> Result<(), String> {
+    let offset =
+        frame_counter_offset(data).ok_or_else(|| String::from(error::MISSING_FRAME_COUNTER))?;
+    data[offset..offset + FRAME_COUNTER_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+fn game_speed_from_data(data: &[u8]) -> Option<f32> {
+    let offset = game_speed_offset(data)?;
+    let bytes = data.get(offset..offset + GAME_SPEED_LENGTH)?;
+    let value = f32::from_le_bytes(bytes.try_into().ok()?);
+    value.is_finite().then_some(value)
+}
+
+pub fn game_speed(path: &Path) -> Option<f32> {
+    let data = std::fs::read(path).ok()?;
+    game_speed_from_data(&data)
+}
+
+pub(super) fn set_game_speed(data: &mut [u8], value: f32) -> Result<(), String> {
+    if !value.is_finite() || value > 4.0 {
+        return Err(String::from(error::INVALID_GAME_SPEED));
+    }
+
+    let offset =
+        game_speed_offset(data).ok_or_else(|| String::from(error::MISSING_GAME_SPEED))?;
+    data[offset..offset + GAME_SPEED_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+fn mission_pack_from_data(data: &[u8]) -> Option<u8> {
+    Some(*data.get(mission_pack_offset(data)?)?)
+}
+
+pub fn mission_pack(path: &Path) -> Option<u8> {
+    let data = std::fs::read(path).ok()?;
+    mission_pack_from_data(&data)
+}
+
+pub(super) fn set_mission_pack(data: &mut [u8], mission_pack: u8) -> Result<(), String> {
+    let offset =
+        mission_pack_offset(data).ok_or_else(|| String::from(error::MISSING_MISSION_PACK))?;
+    data[offset] = mission_pack;
+    Ok(())
+}
+
+fn german_version_flag_from_data(data: &[u8]) -> Option<u8> {
+    let flag = *data.get(german_version_flag_offset(data)?)?;
+    (flag <= 1).then_some(flag)
+}
+
+pub fn german_version_flag(path: &Path) -> Option<u8> {
+    let data = std::fs::read(path).ok()?;
+    german_version_flag_from_data(&data)
+}
+
+pub(super) fn set_german_version_flag(data: &mut [u8], flag: u8) -> Result<(), String> {
+    if flag > 1 {
+        return Err(String::from(error::INVALID_GERMAN_VERSION_FLAG));
+    }
+
+    let offset = german_version_flag_offset(data)
+        .ok_or_else(|| String::from(error::MISSING_GERMAN_VERSION_FLAG))?;
+    data[offset] = flag;
+    Ok(())
+}
+
+fn tick_time_offset(data: &[u8]) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(TICK_TIME_OFFSET_AFTER_MARKER)?;
+    offset
+        .checked_add(TICK_TIME_LENGTH)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn tick_time_from_data(data: &[u8]) -> Option<f32> {
+    let offset = tick_time_offset(data)?;
+    let bytes = data.get(offset..offset + TICK_TIME_LENGTH)?;
+    let value = f32::from_le_bytes(bytes.try_into().ok()?);
+    value.is_finite().then_some(value)
+}
+
+pub fn tick_time(path: &Path) -> Option<f32> {
+    let data = std::fs::read(path).ok()?;
+    tick_time_from_data(&data)
+}
+
+pub(super) fn set_tick_time(data: &mut [u8], value: f32) -> Result<(), String> {
+    if !value.is_finite() {
+        return Err(String::from(error::INVALID_TICK_TIME));
+    }
+
+    let offset = tick_time_offset(data).ok_or_else(|| String::from(error::MISSING_TICK_TIME))?;
+    data[offset..offset + TICK_TIME_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
 // Keep the original encoding when the displayed title has not changed.
 // 标题未变化时保留原有编码；需要写入时按 UTF-8 截断到字段长度。
 fn encode_title(title: &str) -> Vec<u8> {
@@ -137,6 +380,13 @@ pub struct SaveStats {
     pub wealth: Option<u32>,
     pub displayed_wealth: Option<u32>,
     pub island_id: Option<u32>,
+    pub interior_id: Option<u32>,
+    pub position: Option<[f32; 3]>,
+    pub max_wanted_level: Option<u32>,
+    pub max_chaos: Option<u32>,
+    pub car_theft_help_shown: Option<bool>,
+    pub taxi_nitro: Option<bool>,
+    pub prostitute_pays_player: Option<bool>,
     pub prestige: Option<u32>,
     pub muscle: Option<u32>,
     pub max_health: Option<u32>,
@@ -159,6 +409,14 @@ pub struct SaveStats {
     pub previous_weather: Option<u16>,
     pub current_weather: Option<u16>,
     pub forced_weather: Option<u16>,
+    pub weather_timer: Option<u32>,
+    pub german_version_flag: Option<u8>,
+    pub mission_pack: Option<u8>,
+    pub game_speed: Option<f32>,
+    pub frame_counter: Option<u32>,
+    pub vehicle_camera_view: Option<u32>,
+    pub on_foot_camera_view: Option<u32>,
+    pub tick_time: Option<f32>,
     pub cheated: Option<bool>,
     pub times_cheated: Option<u32>,
 }
@@ -175,6 +433,27 @@ impl SaveStats {
         }
         if let Some(value) = self.island_id {
             stats::set_current_island(data, value)?;
+        }
+        if let Some(value) = self.interior_id {
+            stats::set_current_interior_id(data, value)?;
+        }
+        if let Some(value) = self.position {
+            stats::set_current_position(data, value)?;
+        }
+        if let Some(value) = self.max_wanted_level {
+            stats::set_max_wanted_level(data, value)?;
+        }
+        if let Some(value) = self.max_chaos {
+            stats::set_max_chaos(data, value)?;
+        }
+        if let Some(value) = self.car_theft_help_shown {
+            stats::set_car_theft_help_shown(data, value)?;
+        }
+        if let Some(value) = self.taxi_nitro {
+            stats::set_taxi_nitro(data, value)?;
+        }
+        if let Some(value) = self.prostitute_pays_player {
+            stats::set_prostitute_pays_player(data, value)?;
         }
         if let Some(value) = self.prestige {
             stats::set_prestige(data, value)?;
@@ -242,6 +521,30 @@ impl SaveStats {
         if let Some(value) = self.forced_weather {
             weather::set_forced_weather(data, value)?;
         }
+        if let Some(value) = self.weather_timer {
+            weather::set_weather_timer(data, value)?;
+        }
+        if let Some(value) = self.german_version_flag {
+            set_german_version_flag(data, value)?;
+        }
+        if let Some(value) = self.mission_pack {
+            set_mission_pack(data, value)?;
+        }
+        if let Some(value) = self.game_speed {
+            set_game_speed(data, value)?;
+        }
+        if let Some(value) = self.frame_counter {
+            set_frame_counter(data, value)?;
+        }
+        if let Some(value) = self.vehicle_camera_view {
+            set_vehicle_camera_view(data, value)?;
+        }
+        if let Some(value) = self.on_foot_camera_view {
+            set_on_foot_camera_view(data, value)?;
+        }
+        if let Some(value) = self.tick_time {
+            set_tick_time(data, value)?;
+        }
         if let Some(value) = self.cheated {
             cheat::set_cheated(data, value)?;
         }
@@ -292,6 +595,158 @@ mod tests {
     use super::*;
     use crate::core::game::checksum::{CHECKSUM_LENGTH, calculate_checksum};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn reads_and_writes_the_german_version_flag_byte() {
+        let mut data = vec![0u8; BLOCK_LENGTH + GERMAN_VERSION_FLAG_OFFSET_AFTER_MARKER + 1];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(german_version_flag_from_data(&data), Some(0));
+        set_german_version_flag(&mut data, 1).unwrap();
+        assert_eq!(german_version_flag_from_data(&data), Some(1));
+        set_german_version_flag(&mut data, 0).unwrap();
+        assert_eq!(german_version_flag_from_data(&data), Some(0));
+        assert_eq!(
+            set_german_version_flag(&mut data, 2),
+            Err(String::from(error::INVALID_GERMAN_VERSION_FLAG))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_the_mission_pack_byte() {
+        let mut data =
+            vec![0u8; BLOCK_LENGTH + MISSION_PACK_OFFSET_AFTER_MARKER + 1];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(mission_pack_from_data(&data), Some(0));
+        set_mission_pack(&mut data, u8::MAX).unwrap();
+        assert_eq!(mission_pack_from_data(&data), Some(u8::MAX));
+        set_mission_pack(&mut data, 0).unwrap();
+        assert_eq!(mission_pack_from_data(&data), Some(0));
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_mission_pack(&mut data[..short_length], 1),
+            Err(String::from(error::MISSING_MISSION_PACK))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_game_speed_as_a_float() {
+        let mut data = vec![0u8; BLOCK_LENGTH + GAME_SPEED_OFFSET_AFTER_MARKER + GAME_SPEED_LENGTH];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(game_speed_from_data(&data), Some(0.0));
+        set_game_speed(&mut data, 1.5).unwrap();
+        assert_eq!(game_speed_from_data(&data), Some(1.5));
+        assert_eq!(
+            set_game_speed(&mut data, f32::INFINITY),
+            Err(String::from(error::INVALID_GAME_SPEED))
+        );
+        set_game_speed(&mut data, f32::MIN).unwrap();
+        assert_eq!(game_speed_from_data(&data), Some(f32::MIN));
+        set_game_speed(&mut data, 4.0).unwrap();
+        assert_eq!(game_speed_from_data(&data), Some(4.0));
+        assert_eq!(
+            set_game_speed(&mut data, 4.0001),
+            Err(String::from(error::INVALID_GAME_SPEED))
+        );
+        assert_eq!(
+            set_game_speed(&mut data, f32::NAN),
+            Err(String::from(error::INVALID_GAME_SPEED))
+        );
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_game_speed(&mut data[..short_length], 1.0),
+            Err(String::from(error::MISSING_GAME_SPEED))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_the_full_frame_counter_range() {
+        let mut data =
+            vec![0u8; BLOCK_LENGTH + FRAME_COUNTER_OFFSET_AFTER_MARKER + FRAME_COUNTER_LENGTH];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(frame_counter_from_data(&data), Some(0));
+        set_frame_counter(&mut data, u32::MAX).unwrap();
+        assert_eq!(frame_counter_from_data(&data), Some(u32::MAX));
+        set_frame_counter(&mut data, 0).unwrap();
+        assert_eq!(frame_counter_from_data(&data), Some(0));
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_frame_counter(&mut data[..short_length], 1),
+            Err(String::from(error::MISSING_FRAME_COUNTER))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_vehicle_camera_view_modes() {
+        let mut data = vec![
+            0u8;
+            BLOCK_LENGTH + VEHICLE_CAMERA_VIEW_OFFSET_AFTER_MARKER + VEHICLE_CAMERA_VIEW_LENGTH
+        ];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(vehicle_camera_view_from_data(&data), Some(0));
+        set_vehicle_camera_view(&mut data, 4).unwrap();
+        assert_eq!(vehicle_camera_view_from_data(&data), Some(4));
+        assert_eq!(
+            set_vehicle_camera_view(&mut data, 5),
+            Err(String::from(error::INVALID_VEHICLE_CAMERA_VIEW))
+        );
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_vehicle_camera_view(&mut data[..short_length], 2),
+            Err(String::from(error::MISSING_VEHICLE_CAMERA_VIEW))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_on_foot_camera_view_modes() {
+        let mut data = vec![
+            0u8;
+            BLOCK_LENGTH + ON_FOOT_CAMERA_VIEW_OFFSET_AFTER_MARKER + ON_FOOT_CAMERA_VIEW_LENGTH
+        ];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(on_foot_camera_view_from_data(&data), Some(0));
+        set_on_foot_camera_view(&mut data, 1).unwrap();
+        assert_eq!(on_foot_camera_view_from_data(&data), Some(1));
+        set_on_foot_camera_view(&mut data, 4).unwrap();
+        assert_eq!(on_foot_camera_view_from_data(&data), Some(4));
+        assert_eq!(
+            set_on_foot_camera_view(&mut data, 0),
+            Err(String::from(error::INVALID_ON_FOOT_CAMERA_VIEW))
+        );
+        assert_eq!(
+            set_on_foot_camera_view(&mut data, 5),
+            Err(String::from(error::INVALID_ON_FOOT_CAMERA_VIEW))
+        );
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_on_foot_camera_view(&mut data[..short_length], 2),
+            Err(String::from(error::MISSING_ON_FOOT_CAMERA_VIEW))
+        );
+    }
+
+    #[test]
+    fn reads_and_writes_tick_time_as_a_float() {
+        let mut data = vec![0u8; BLOCK_LENGTH + TICK_TIME_OFFSET_AFTER_MARKER + TICK_TIME_LENGTH];
+        data[..BLOCK_MARKER.len()].copy_from_slice(BLOCK_MARKER);
+
+        assert_eq!(tick_time_from_data(&data), Some(0.0));
+        set_tick_time(&mut data, -1.25).unwrap();
+        assert_eq!(tick_time_from_data(&data), Some(-1.25));
+        assert_eq!(
+            set_tick_time(&mut data, f32::NAN),
+            Err(String::from(error::INVALID_TICK_TIME))
+        );
+        let short_length = data.len() - 1;
+        assert_eq!(
+            set_tick_time(&mut data[..short_length], 1.0),
+            Err(String::from(error::MISSING_TICK_TIME))
+        );
+    }
 
     #[test]
     fn version_id_matches_known_signatures() {
@@ -376,16 +831,31 @@ mod tests {
 
         let mut data = vec![0u8; 202_752];
         for block_index in 0..=16 {
-            let offset = 128 + block_index * 32;
+            let offset = 128 + block_index * 256;
             data[offset..offset + 5].copy_from_slice(b"BLOCK");
         }
         std::fs::write(&path, data).unwrap();
 
         let stats = SaveStats {
             island_id: Some(2),
+            interior_id: Some(u32::MAX),
+            position: Some([-120.25, 30.5, 6.75]),
+            max_wanted_level: Some(u32::MAX),
+            max_chaos: Some(u32::MAX),
+            car_theft_help_shown: Some(true),
+            taxi_nitro: Some(true),
+            prostitute_pays_player: Some(false),
             previous_weather: Some(1),
             current_weather: Some(8),
             forced_weather: Some(weather::FORCED_WEATHER_NONE),
+            weather_timer: Some(u32::MAX),
+            german_version_flag: Some(1),
+            mission_pack: Some(17),
+            game_speed: Some(1.5),
+            frame_counter: Some(u32::MAX),
+            vehicle_camera_view: Some(3),
+            on_foot_camera_view: Some(2),
+            tick_time: Some(1.25),
             cheated: Some(true),
             times_cheated: Some(123_456),
             displayed_wealth: Some(987_654),
@@ -400,11 +870,26 @@ mod tests {
                 previous: 1,
                 current: 8,
                 forced: weather::FORCED_WEATHER_NONE,
+                weather_timer: u32::MAX,
             })
         );
         assert_eq!(cheat::cheated_from_data(&data), Some(true));
         assert_eq!(cheat::times_cheated_from_data(&data), Some(123_456));
+        assert_eq!(german_version_flag(&path), Some(1));
+        assert_eq!(mission_pack(&path), Some(17));
+        assert_eq!(game_speed(&path), Some(1.5));
+        assert_eq!(frame_counter(&path), Some(u32::MAX));
+        assert_eq!(vehicle_camera_view(&path), Some(3));
+        assert_eq!(on_foot_camera_view(&path), Some(2));
+        assert_eq!(tick_time(&path), Some(1.25));
         assert_eq!(stats::current_island(&path), Some(2));
+        assert_eq!(stats::current_interior_id(&path), Some(u32::MAX));
+        assert_eq!(stats::current_position(&path), Some([-120.25, 30.5, 6.75]));
+        assert_eq!(stats::max_wanted_level(&path), Some(u32::MAX));
+        assert_eq!(stats::max_chaos(&path), Some(u32::MAX));
+        assert_eq!(stats::car_theft_help_shown(&path), Some(true));
+        assert_eq!(stats::taxi_nitro(&path), Some(true));
+        assert_eq!(stats::prostitute_pays_player(&path), Some(false));
         assert_eq!(stats::displayed_wealth(&path), Some(987_654));
 
         std::fs::remove_file(path).unwrap();
@@ -433,6 +918,7 @@ mod tests {
             minute: 37,
             weekday: 6,
             minute_length: 2500,
+            global_timer: 987_654,
             copy_flag: true,
             copied_month: 7,
             copied_day: 13,

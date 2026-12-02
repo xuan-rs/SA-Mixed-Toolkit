@@ -68,6 +68,48 @@ pub fn save_modify_now_version() -> String {
     core::game::saves::save_version(save_path)
 }
 
+#[tauri::command]
+pub fn get_german_version_flag() -> Option<u8> {
+    let save_path = current_save_path()?;
+    core::game::saves::german_version_flag(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_mission_pack() -> Option<u8> {
+    let save_path = current_save_path()?;
+    core::game::saves::mission_pack(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_game_speed() -> Option<f32> {
+    let save_path = current_save_path()?;
+    core::game::saves::game_speed(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_frame_counter() -> Option<u32> {
+    let save_path = current_save_path()?;
+    core::game::saves::frame_counter(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_vehicle_camera_view() -> Option<u32> {
+    let save_path = current_save_path()?;
+    core::game::saves::vehicle_camera_view(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_on_foot_camera_view() -> Option<u32> {
+    let save_path = current_save_path()?;
+    core::game::saves::on_foot_camera_view(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_tick_time() -> Option<f32> {
+    let save_path = current_save_path()?;
+    core::game::saves::tick_time(Path::new(&save_path))
+}
+
 // Applies edited metadata and stats to the selected save slot.
 // 将修改后的元数据与属性写入选中的存档槽位。
 #[tauri::command]
@@ -77,6 +119,12 @@ pub fn save_modify_apply(
     save_wealth: u32,
     save_displayed_wealth: u32,
     save_island_id: u32,
+    save_interior_id: u32,
+    save_position_x: f32,
+    save_position_y: f32,
+    save_position_z: f32,
+    save_max_wanted_level: u32,
+    save_max_chaos: u32,
     save_prestige: u32,
     save_muscle: u32,
     save_max_health: u32,
@@ -99,7 +147,18 @@ pub fn save_modify_apply(
     save_previous_weather: u16,
     save_current_weather: u16,
     save_forced_weather: u16,
+    save_weather_timer: u32,
+    save_german_version_flag: u8,
+    save_mission_pack: u8,
+    save_game_speed: f32,
+    save_frame_counter: u32,
+    save_vehicle_camera_view: u32,
+    save_on_foot_camera_view: u32,
+    save_tick_time: f32,
     save_cheated: bool,
+    save_car_theft_help_shown: bool,
+    save_taxi_nitro: bool,
+    save_prostitute_pays_player: bool,
     save_times_cheated: u32,
     target_slot: i8,
 ) -> String {
@@ -120,6 +179,13 @@ pub fn save_modify_apply(
         wealth: Some(save_wealth),
         displayed_wealth: Some(save_displayed_wealth),
         island_id: Some(save_island_id),
+        interior_id: Some(save_interior_id),
+        position: Some([save_position_x, save_position_y, save_position_z]),
+        max_wanted_level: Some(save_max_wanted_level),
+        max_chaos: Some(save_max_chaos),
+        car_theft_help_shown: Some(save_car_theft_help_shown),
+        taxi_nitro: Some(save_taxi_nitro),
+        prostitute_pays_player: Some(save_prostitute_pays_player),
         prestige: Some(save_prestige),
         muscle: Some(save_muscle),
         max_health: Some(save_max_health),
@@ -142,6 +208,14 @@ pub fn save_modify_apply(
         previous_weather: Some(save_previous_weather),
         current_weather: Some(save_current_weather),
         forced_weather: Some(save_forced_weather),
+        weather_timer: Some(save_weather_timer),
+        german_version_flag: Some(save_german_version_flag),
+        mission_pack: Some(save_mission_pack),
+        game_speed: Some(save_game_speed),
+        frame_counter: Some(save_frame_counter),
+        vehicle_camera_view: Some(save_vehicle_camera_view),
+        on_foot_camera_view: Some(save_on_foot_camera_view),
+        tick_time: Some(save_tick_time),
         cheated: Some(save_cheated),
         times_cheated: Some(save_times_cheated),
     };

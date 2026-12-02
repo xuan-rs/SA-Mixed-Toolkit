@@ -70,6 +70,122 @@
                 autocomplete="off"
               />
             </div>
+            <div class="editor__group" data-group="save-data">
+              <button
+                type="button"
+                id="save-data-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="save-data-panel"
+              >
+                <span data-i18n="save.modify.modify_save.save_data.title">存档</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="save-data-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <label class="editor__time-field editor__game-duration">
+                  <span
+                    class="editor__option-label"
+                    data-i18n="save.modify.modify_save.save_data.game_duration"
+                  >游戏时长（秒）</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    id="game-duration-input"
+                    class="editor__option-number editor__time-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.game_duration"
+                    aria-label="游戏时长（秒）"
+                    disabled
+                  />
+                </label>
+                <label class="editor__switch editor__german-flag" for="german-version-flag-input">
+                  <input
+                    type="checkbox"
+                    id="german-version-flag-input"
+                    class="editor__switch-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.german_version_flag"
+                    aria-label="是否为德语版"
+                    disabled
+                  />
+                  <span
+                    class="editor__switch-label"
+                    data-i18n="save.modify.modify_save.save_data.german_version_flag"
+                  >是否为德语版</span>
+                </label>
+                <label class="editor__time-field editor__tick-time">
+                  <span
+                    class="editor__option-label"
+                    data-i18n="save.modify.modify_save.save_data.tick_time"
+                  >帧时间</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    id="tick-time-input"
+                    class="editor__option-number editor__time-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.tick_time"
+                    aria-label="帧时间"
+                    disabled
+                  />
+                </label>
+                <label class="editor__time-field editor__mission-pack">
+                  <span
+                    class="editor__option-label"
+                    data-i18n="save.modify.modify_save.save_data.mission_pack"
+                  >当前任务包（0=原版）</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    id="mission-pack-input"
+                    class="editor__option-number editor__time-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.mission_pack"
+                    aria-label="当前任务包（0=原版）"
+                    disabled
+                  />
+                </label>
+                <label class="editor__time-field editor__game-speed">
+                  <span
+                    class="editor__option-label"
+                    data-i18n="save.modify.modify_save.save_data.game_speed"
+                  >游戏速度</span>
+                  <input
+                    type="number"
+                    inputmode="decimal"
+                    min="-3.4028235e38"
+                    max="4"
+                    step="any"
+                    id="game-speed-input"
+                    class="editor__option-number editor__time-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.game_speed"
+                    aria-label="游戏速度"
+                    disabled
+                  />
+                </label>
+                <label class="editor__time-field editor__frame-counter">
+                  <span
+                    class="editor__option-label"
+                    data-i18n="save.modify.modify_save.save_data.frame_counter"
+                  >已处理帧数</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="4294967295"
+                    step="1"
+                    id="frame-counter-input"
+                    class="editor__option-number editor__time-input"
+                    data-i18n-aria="save.modify.modify_save.save_data.frame_counter"
+                    aria-label="已处理帧数"
+                    disabled
+                  />
+                </label>
+              </div>
+            </div>
             <div class="editor__group" data-group="player">
               <button
                 type="button"
@@ -147,6 +263,74 @@
                   <div class="editor__option-meter" aria-hidden="true"><span class="editor__option-meter-fill"></span></div>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
                 </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="vehicle-camera-view-input"
+                    data-i18n="save.modify.modify_save.player.vehicle_camera_view"
+                  >驾驶载具时的摄像机视角</label>
+                  <select
+                    id="vehicle-camera-view-input"
+                    class="editor__native-select"
+                    data-i18n-aria="save.modify.modify_save.player.vehicle_camera_view"
+                    aria-label="驾驶载具时的摄像机视角"
+                    disabled
+                  >
+                    <option value="" selected data-i18n="loading">读取中…</option>
+                  </select>
+                </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="on-foot-camera-view-input"
+                    data-i18n="save.modify.modify_save.player.on_foot_camera_view"
+                  >步行时的摄像机视角</label>
+                  <select
+                    id="on-foot-camera-view-input"
+                    class="editor__native-select"
+                    data-i18n-aria="save.modify.modify_save.player.on_foot_camera_view"
+                    aria-label="步行时的摄像机视角"
+                    disabled
+                  >
+                    <option value="" selected data-i18n="loading">读取中…</option>
+                  </select>
+                </div>
+                <div class="editor__option-row editor__option-row--plain" data-stat="max-chaos" data-max="4294967295">
+                  <span class="editor__option-label" data-i18n="save.modify.modify_save.player.max_chaos">最大混乱度</span>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
+                </div>
+                <div class="editor__option-row editor__option-row--plain" data-stat="max-wanted-level" data-max="4294967295">
+                  <span class="editor__option-label" data-i18n="save.modify.modify_save.player.max_wanted_level">可获得的最大通缉等级</span>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="editor__option-number" value="0" />
+                </div>
+                <label class="editor__switch" for="taxi-nitro-input">
+                  <input
+                    type="checkbox"
+                    id="taxi-nitro-input"
+                    class="editor__switch-input"
+                    data-i18n-aria="save.modify.modify_save.player.taxi_nitro"
+                    aria-label="出租车带氮气"
+                    disabled
+                  />
+                  <span
+                    class="editor__switch-label"
+                    data-i18n="save.modify.modify_save.player.taxi_nitro"
+                  >出租车带氮气</span>
+                </label>
+                <label class="editor__switch" for="prostitute-pays-player-input">
+                  <input
+                    type="checkbox"
+                    id="prostitute-pays-player-input"
+                    class="editor__switch-input"
+                    data-i18n-aria="save.modify.modify_save.player.prostitute_pays_player"
+                    aria-label="妓女付钱给你"
+                    disabled
+                  />
+                  <span
+                    class="editor__switch-label"
+                    data-i18n="save.modify.modify_save.player.prostitute_pays_player"
+                  >妓女付钱给你</span>
+                </label>
               </div>
             </div>
             <div class="editor__group editor__group--time" data-group="time">
@@ -321,6 +505,26 @@
                     aria-label="强制天气"
                   ></select>
                 </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="weather-timer-input"
+                    data-i18n="save.modify.modify_save.weather.timer"
+                  >当前天气剩余时间（无法确认单位）</label>
+                  <input
+                    id="weather-timer-input"
+                    class="editor__weather-timer"
+                    type="number"
+                    min="0"
+                    max="4294967295"
+                    step="1"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    disabled
+                    aria-label="当前天气剩余时间（无法确认单位）"
+                    data-i18n-aria="save.modify.modify_save.weather.timer"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -427,6 +631,39 @@
                 </div>
               </div>
             </div>
+            <div class="editor__group" data-group="prompt-box">
+              <button
+                type="button"
+                id="prompt-box-toggle"
+                class="editor__group-toggle"
+                aria-expanded="false"
+                aria-controls="prompt-box-panel"
+              >
+                <span data-i18n="save.modify.modify_save.prompt_box.title">提示框</span>
+                <span class="editor__group-chevron" aria-hidden="true"></span>
+              </button>
+              <div
+                id="prompt-box-panel"
+                class="editor__group-panel is-closed"
+                aria-hidden="true"
+                inert
+              >
+                <label class="editor__switch" for="car-theft-help-shown-input">
+                  <input
+                    type="checkbox"
+                    id="car-theft-help-shown-input"
+                    class="editor__switch-input"
+                    data-i18n-aria="save.modify.modify_save.prompt_box.car_theft_help_shown"
+                    aria-label="车辆盗窃帮助提示已显示"
+                    disabled
+                  />
+                  <span
+                    class="editor__switch-label"
+                    data-i18n="save.modify.modify_save.prompt_box.car_theft_help_shown"
+                  >车辆盗窃帮助提示已显示</span>
+                </label>
+              </div>
+            </div>
             <div class="editor__group" data-group="location">
               <button
                 type="button"
@@ -461,6 +698,128 @@
                     <option value="2" data-i18n="save.modify.modify_save.location.islands.las_venturas">拉斯云租华（LV）</option>
                     <option value="1" data-i18n="save.modify.modify_save.location.islands.san_fierro">圣辉洛（San Fierro）</option>
                   </select>
+                </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <label
+                    class="editor__label"
+                    for="current-interior-select"
+                    data-i18n="save.modify.modify_save.location.interior_id"
+                  >室内 ID</label>
+                  <select
+                    id="current-interior-select"
+                    data-i18n-aria="save.modify.modify_save.location.interior_id"
+                    aria-label="室内 ID"
+                    disabled
+                  >
+                    <option value="" selected disabled hidden>读取中…</option>
+                    <option value="0" data-i18n="save.modify.modify_save.location.interior_ids.outdoors" data-i18n-title="save.modify.modify_save.location.interior_details.id_0">0 - 室外</option>
+                    <option value="1" data-i18n="save.modify.modify_save.location.interior_ids.id_1" data-i18n-title="save.modify.modify_save.location.interior_details.id_1">1 - TransFender / Sub Urban / Caligula's Casino 等</option>
+                    <option value="2" data-i18n="save.modify.modify_save.location.interior_ids.id_2" data-i18n-title="save.modify.modify_save.location.interior_details.id_2">2 - Loco Low Co. / 理发店 / Ryder 的家等</option>
+                    <option value="3" data-i18n="save.modify.modify_save.location.interior_ids.id_3" data-i18n-title="save.modify.modify_save.location.interior_details.id_3">3 - Wheel Arch Angels / Johnson 家 / 驾校等</option>
+                    <option value="4" data-i18n="save.modify.modify_save.location.interior_ids.id_4" data-i18n-title="save.modify.modify_save.location.interior_details.id_4">4 - Ammu-Nation / 餐馆 / Michelle 的家 / 24-7 等</option>
+                    <option value="5" data-i18n="save.modify.modify_save.location.interior_ids.id_5" data-i18n-title="save.modify.modify_save.location.interior_details.id_5">5 - Victim / Pizza Stack / Ganton 健身房 / Barbara 的家等</option>
+                    <option value="6" data-i18n="save.modify.modify_save.location.interior_ids.id_6" data-i18n-title="save.modify.modify_save.location.interior_details.id_6">6 - 24-7（6 号店）/ SFHSB2 房屋</option>
+                    <option value="7" data-i18n="save.modify.modify_save.location.interior_ids.id_7" data-i18n-title="save.modify.modify_save.location.interior_details.id_7">7 - 特定任务或隐藏室内</option>
+                    <option value="8" data-i18n="save.modify.modify_save.location.interior_ids.id_8" data-i18n-title="save.modify.modify_save.location.interior_details.id_8">8 - 特定任务或隐藏室内</option>
+                    <option value="9" data-i18n="save.modify.modify_save.location.interior_ids.id_9" data-i18n-title="save.modify.modify_save.location.interior_details.id_9">9 - Cluckin' Bell（快餐店）</option>
+                    <option value="10" data-i18n="save.modify.modify_save.location.interior_ids.id_10" data-i18n-title="save.modify.modify_save.location.interior_details.id_10">10 - Burger Shot / Four Dragons Casino / 24-7</option>
+                    <option value="11" data-i18n="save.modify.modify_save.location.interior_ids.id_11" data-i18n-title="save.modify.modify_save.location.interior_details.id_11">11 - Ten Green Bottles（酒吧）</option>
+                    <option value="12" data-i18n="save.modify.modify_save.location.interior_ids.id_12" data-i18n-title="save.modify.modify_save.location.interior_details.id_12">12 - Red Sands West Casino</option>
+                    <option value="13" data-i18n="save.modify.modify_save.location.interior_ids.id_13" data-i18n-title="save.modify.modify_save.location.interior_details.id_13">13 - 特定任务或隐藏室内</option>
+                    <option value="14" data-i18n="save.modify.modify_save.location.interior_ids.id_14" data-i18n-title="save.modify.modify_save.location.interior_details.id_14">14 - Didier Sachs（服装店）</option>
+                    <option value="15" data-i18n="save.modify.modify_save.location.interior_ids.id_15" data-i18n-title="save.modify.modify_save.location.interior_details.id_15">15 - Binco（服装店）</option>
+                    <option value="16" data-i18n="save.modify.modify_save.location.interior_ids.id_16" data-i18n-title="save.modify.modify_save.location.interior_details.id_16">16 - 24-7（4 号店）</option>
+                    <option value="17" data-i18n="save.modify.modify_save.location.interior_ids.id_17" data-i18n-title="save.modify.modify_save.location.interior_details.id_17">17 - 24-7（1 号店）/ Rusty Brown's Donuts</option>
+                    <option value="18" data-i18n="save.modify.modify_save.location.interior_ids.id_18" data-i18n-title="save.modify.modify_save.location.interior_details.id_18">18 - Zip / 24-7（3 号店）/ Lil Probe Inn</option>
+                    <option value="custom" data-i18n="save.modify.modify_save.location.interior_ids.custom" data-i18n-title="save.modify.modify_save.location.interior_details.custom">自定义扩展室内 ID（19 及以上）</option>
+                  </select>
+                  <div id="current-interior-custom-field" hidden>
+                    <label
+                      class="editor__label"
+                      for="current-interior-custom-id"
+                      data-i18n="save.modify.modify_save.location.interior_custom_id"
+                    >自定义室内 ID</label>
+                    <input
+                      id="current-interior-custom-id"
+                      class="editor__input"
+                      type="number"
+                      min="19"
+                      max="4294967295"
+                      step="1"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      disabled
+                      aria-label="自定义室内 ID"
+                      data-i18n-aria="save.modify.modify_save.location.interior_custom_id"
+                    />
+                  </div>
+                  <p
+                    id="current-interior-description"
+                    class="editor__coordinate-label"
+                    aria-live="polite"
+                  ></p>
+                </div>
+                <div class="editor__field editor__field--flat-focus">
+                  <span
+                    class="editor__label"
+                    data-i18n="save.modify.modify_save.location.camera_coordinates"
+                  >相机坐标</span>
+                  <div class="editor__coordinate-grid">
+                    <label class="editor__coordinate" for="current-position-x">
+                      <span
+                        id="current-position-x-label"
+                        class="editor__coordinate-label"
+                        data-i18n="save.modify.modify_save.location.x_axis"
+                      >X（东西）</span>
+                      <input
+                        id="current-position-x"
+                        class="editor__coordinate-input"
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        disabled
+                        aria-label="X（东西）"
+                        data-i18n-aria="save.modify.modify_save.location.x_axis"
+                      />
+                    </label>
+                    <label class="editor__coordinate" for="current-position-y">
+                      <span
+                        id="current-position-y-label"
+                        class="editor__coordinate-label"
+                        data-i18n="save.modify.modify_save.location.y_axis"
+                      >Y（南北）</span>
+                      <input
+                        id="current-position-y"
+                        class="editor__coordinate-input"
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        disabled
+                        aria-label="Y（南北）"
+                        data-i18n-aria="save.modify.modify_save.location.y_axis"
+                      />
+                    </label>
+                    <label class="editor__coordinate" for="current-position-z">
+                      <span
+                        id="current-position-z-label"
+                        class="editor__coordinate-label"
+                        data-i18n="save.modify.modify_save.location.z_axis"
+                      >Z（高度）</span>
+                      <input
+                        id="current-position-z"
+                        class="editor__coordinate-input"
+                        type="number"
+                        step="any"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        disabled
+                        aria-label="Z（高度）"
+                        data-i18n-aria="save.modify.modify_save.location.z_axis"
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>

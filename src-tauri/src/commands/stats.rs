@@ -25,6 +25,48 @@ pub fn get_current_island() -> Option<u32> {
 }
 
 #[tauri::command]
+pub fn get_current_interior_id() -> Option<u32> {
+    let save_path = current_save_path()?;
+    stats::current_interior_id(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_current_position() -> Option<[f32; 3]> {
+    let save_path = current_save_path()?;
+    stats::current_position(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_max_wanted_level() -> Option<u32> {
+    let save_path = current_save_path()?;
+    stats::max_wanted_level(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_max_chaos() -> Option<u32> {
+    let save_path = current_save_path()?;
+    stats::max_chaos(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_car_theft_help_shown() -> Option<bool> {
+    let save_path = current_save_path()?;
+    stats::car_theft_help_shown(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_taxi_nitro() -> Option<bool> {
+    let save_path = current_save_path()?;
+    stats::taxi_nitro(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_prostitute_pays_player() -> Option<bool> {
+    let save_path = current_save_path()?;
+    stats::prostitute_pays_player(Path::new(&save_path))
+}
+
+#[tauri::command]
 pub fn get_health() -> Option<u32> {
     let save_path = current_save_path()?;
     stats::health(Path::new(&save_path))

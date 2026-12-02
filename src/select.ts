@@ -34,6 +34,11 @@ function selectableOptions(
     .filter(({ option }) => !option.disabled && !option.hidden);
 }
 
+function optionTooltip(option: HTMLOptionElement): string {
+  const key = option.dataset.i18nTitle;
+  return key ? t(key) : option.title;
+}
+
 export function refreshEnhancedSelect(select: HTMLSelectElement): void {
   const enhanced = enhancedSelects.get(select);
   if (!enhanced) {
@@ -56,6 +61,14 @@ export function refreshEnhancedSelect(select: HTMLSelectElement): void {
     const textElement = button.firstElementChild;
     if (textElement && textElement.textContent !== text) {
       textElement.textContent = text;
+    }
+    const help = button.querySelector<HTMLElement>(
+      ".editor__select-option-help",
+    );
+    if (help && option) {
+      const tooltip = optionTooltip(option);
+      help.title = tooltip;
+      help.setAttribute("aria-label", tooltip);
     }
 
     const isSelected = !!option && option.value === select.value;
@@ -289,8 +302,19 @@ export function enhanceSelect(select: HTMLSelectElement | null): void {
     button.setAttribute("aria-selected", "false");
 
     const text = document.createElement("span");
+    text.className = "editor__select-option-label";
     text.textContent = option.textContent?.trim() || "";
     button.append(text);
+    const tooltip = optionTooltip(option);
+    if (tooltip) {
+      button.classList.add("editor__select-option--with-tooltip");
+      const help = document.createElement("span");
+      help.className = "editor__select-option-help";
+      help.textContent = "?";
+      help.title = tooltip;
+      help.setAttribute("aria-label", tooltip);
+      button.append(help);
+    }
     button.addEventListener("click", () =>
       chooseOption(select, enhanced, index),
     );

@@ -5,6 +5,7 @@ export interface SaveTimeState {
   minute: number;
   weekday: number;
   minuteLength: number;
+  globalTimer: number;
   copyFlag: boolean;
   copiedMonth: number;
   copiedDay: number;
@@ -39,6 +40,7 @@ export const TIME_INPUT_FIELDS: readonly TimeInputField[] = [
   { key: "hour", id: "time-hour-input", min: 0, max: 23, digits: 2, pad: true },
   { key: "minute", id: "time-minute-input", min: 0, max: 59, digits: 2, pad: true },
   { key: "minuteLength", id: "time-minute-length-input", min: 1, max: 4_294_967_295, digits: 10 },
+  { key: "globalTimer", id: "game-duration-input", min: 0, max: 4_294_967_295, digits: 10 },
   { key: "copiedMonth", id: "time-copied-month-input", min: 1, max: 12, digits: 2, pad: true },
   { key: "copiedDay", id: "time-copied-day-input", min: 1, max: 31, digits: 2, pad: true },
   { key: "copiedHour", id: "time-copied-hour-input", min: 0, max: 23, digits: 2, pad: true },
@@ -89,6 +91,9 @@ export function isSaveTimeState(value: unknown): value is SaveTimeState {
     Number.isInteger(state.minuteLength) &&
     Number(state.minuteLength) >= 0 &&
     Number(state.minuteLength) <= 4_294_967_295 &&
+    Number.isInteger(state.globalTimer) &&
+    Number(state.globalTimer) >= 0 &&
+    Number(state.globalTimer) <= 4_294_967_295 &&
     UINT8_FIELDS.every(
       (field) =>
         Number.isInteger(state[field]) &&

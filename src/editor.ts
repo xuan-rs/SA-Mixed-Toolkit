@@ -14,6 +14,12 @@ import {
   TIME_INPUT_FIELDS,
   type SaveTimeState,
 } from "./time-state";
+import {
+  isFiniteFloat32,
+  isGameSpeed,
+  MAX_GAME_SPEED,
+  MIN_FLOAT32,
+} from "./float32";
 
 export const EDITOR_CLOSED_EVENT = "save-editor-closed";
 
@@ -25,6 +31,18 @@ const FIELDS = [
 const MAX_WEALTH = 999_999_999;
 const MAX_DISPLAYED_WEALTH = 999_999_999;
 const MAX_TIMES_CHEATED = 4_294_967_295;
+const MAX_WANTED_LEVEL = 4_294_967_295;
+const MAX_CHAOS = 4_294_967_295;
+const MAX_FRAME_COUNTER = 4_294_967_295;
+const MAX_INTERIOR_ID = 4_294_967_295;
+const VEHICLE_CAMERA_VIEW_KEYS = [
+  "bumper",
+  "close",
+  "default",
+  "far",
+  "cinematic",
+] as const;
+const ON_FOOT_CAMERA_VIEW_KEYS = ["close", "middle", "far", "follow"] as const;
 const MAX_PRESTIGE = 1000;
 const MAX_MUSCLE = 1000;
 const MAX_HEALTH = 1000;
@@ -73,6 +91,8 @@ const SLOT_WINDOW_LABEL = "save-slot-picker";
 type StatCommand =
   | "get_wealth"
   | "get_displayed_wealth"
+  | "get_max_wanted_level"
+  | "get_max_chaos"
   | "get_times_cheated"
   | "get_health"
   | "get_max_health"
@@ -102,6 +122,8 @@ interface StatField {
 const STAT_FIELDS: StatField[] = ([
   { key: "Wealth", stat: "wealth", labelKey: "save.modify.modify_save.player.money", command: "get_wealth", max: MAX_WEALTH },
   { key: "DisplayedWealth", stat: "displayed-wealth", labelKey: "save.modify.modify_save.player.displayed_money", command: "get_displayed_wealth", max: MAX_DISPLAYED_WEALTH },
+  { key: "MaxChaos", stat: "max-chaos", labelKey: "save.modify.modify_save.player.max_chaos", command: "get_max_chaos", max: MAX_CHAOS },
+  { key: "MaxWantedLevel", stat: "max-wanted-level", labelKey: "save.modify.modify_save.player.max_wanted_level", command: "get_max_wanted_level", max: MAX_WANTED_LEVEL },
   { key: "TimesCheated", stat: "times-cheated", labelKey: "save.modify.modify_save.cheat.times", command: "get_times_cheated", max: MAX_TIMES_CHEATED },
   { key: "Health", stat: "health", labelKey: "save.modify.modify_save.player.health", command: "get_health", max: MAX_HEALTH_BAR },
   { key: "MaxHealth", stat: "max-health", labelKey: "save.modify.modify_save.player.max_health", command: "get_max_health", max: MAX_HEALTH },
@@ -138,7 +160,10 @@ interface WeatherInfo {
   previous: number;
   current: number;
   forced: number;
+  weather_timer: number;
 }
+
+type PositionCoordinates = [number, number, number];
 
 type EditorControl = HTMLInputElement | HTMLSelectElement;
 type EditorStatus = "success" | "error";
@@ -157,13 +182,43 @@ let weatherPrevious = MIN_WEATHER_ID;
 let weatherCurrent = MIN_WEATHER_ID;
 let weatherForced = FORCED_WEATHER_NONE;
 let weatherState: LoadState = "loading";
+let weatherTimerInput: HTMLInputElement | null = null;
 let cheated = false;
 let cheatState: LoadState = "loading";
+let carTheftHelpShownInput: HTMLInputElement | null = null;
+let carTheftHelpShownState: LoadState = "loading";
+let taxiNitroInput: HTMLInputElement | null = null;
+let taxiNitroState: LoadState = "loading";
+let prostitutePaysPlayerInput: HTMLInputElement | null = null;
+let prostitutePaysPlayerState: LoadState = "loading";
 let weatherSelectPrevious: HTMLSelectElement | null = null;
 let weatherSelectCurrent: HTMLSelectElement | null = null;
 let weatherSelectForced: HTMLSelectElement | null = null;
 let currentIslandSelect: HTMLSelectElement | null = null;
 let currentIslandState: LoadState = "loading";
+let currentInteriorIdSelect: HTMLSelectElement | null = null;
+let currentInteriorCustomField: HTMLElement | null = null;
+let currentInteriorCustomInput: HTMLInputElement | null = null;
+let currentInteriorIdState: LoadState = "loading";
+let currentPositionInputs: (HTMLInputElement | null)[] = [];
+let currentPosition: PositionCoordinates | null = null;
+let currentPositionState: LoadState = "loading";
+let germanVersionFlagInput: HTMLInputElement | null = null;
+let germanVersionFlagState: LoadState = "loading";
+let tickTimeInput: HTMLInputElement | null = null;
+let tickTimeState: LoadState = "loading";
+let missionPackInput: HTMLInputElement | null = null;
+let missionPackState: LoadState = "loading";
+let gameSpeedInput: HTMLInputElement | null = null;
+let gameSpeedState: LoadState = "loading";
+let frameCounterInput: HTMLInputElement | null = null;
+let frameCounterState: LoadState = "loading";
+let vehicleCameraViewSelect: HTMLSelectElement | null = null;
+let vehicleCameraViewState: LoadState = "loading";
+let vehicleCameraView = 0;
+let onFootCameraViewSelect: HTMLSelectElement | null = null;
+let onFootCameraViewState: LoadState = "loading";
+let onFootCameraView = 2;
 
 export function setupEditor(): void {
   editor = document.querySelector<HTMLElement>("#editor");
@@ -215,7 +270,10 @@ export function setupEditor(): void {
 
   setupOptionRows();
   setupTimeControls();
+  setupSaveDataControls();
   setupWorldControls();
+  setupPromptBoxControl();
+  setupPlayerFlagControls();
   setupLocationControls();
 
   onLocaleChange(() => {
@@ -242,7 +300,25 @@ export function setupEditor(): void {
       }
       refreshEnhancedSelect(currentIslandSelect);
     }
-
+    if (currentInteriorIdSelect) {
+      if (currentInteriorIdState !== "ready") {
+        const placeholder = currentInteriorIdSelect.options[0];
+        if (placeholder) {
+          placeholder.textContent = t(
+            currentInteriorIdState === "failed" ? "load_failed" : "loading",
+          );
+        }
+      }
+      refreshEnhancedSelect(currentInteriorIdSelect);
+    }
+    refreshCurrentPositionPlaceholders();
+    refreshInteriorIdDescription();
+    refreshTickTimePlaceholder();
+    refreshMissionPackPlaceholder();
+    refreshGameSpeedPlaceholder();
+    refreshFrameCounterPlaceholder();
+    refreshVehicleCameraViewOptions();
+    refreshOnFootCameraViewOptions();
     updateTimeDisplay();
     updateWeatherOptionLabels();
     updateWeatherDisplay();
@@ -491,6 +567,408 @@ function setupTimeControls(): void {
     });
 }
 
+function setupSaveDataControls(): void {
+  germanVersionFlagInput = document.querySelector<HTMLInputElement>(
+    "#german-version-flag-input",
+  );
+  tickTimeInput = document.querySelector<HTMLInputElement>("#tick-time-input");
+  missionPackInput =
+    document.querySelector<HTMLInputElement>("#mission-pack-input");
+  gameSpeedInput = document.querySelector<HTMLInputElement>("#game-speed-input");
+  const input = gameSpeedInput;
+  if (input) {
+    input.min = String(MIN_FLOAT32);
+    input.max = String(MAX_GAME_SPEED);
+    input.step = "any";
+    input.addEventListener("input", () => {
+      const value = input.valueAsNumber;
+      if (value < MIN_FLOAT32) {
+        input.value = String(MIN_FLOAT32);
+      } else if (value > MAX_GAME_SPEED) {
+        input.value = String(MAX_GAME_SPEED);
+      }
+    });
+  }
+  frameCounterInput =
+    document.querySelector<HTMLInputElement>("#frame-counter-input");
+  const frameInput = frameCounterInput;
+  if (frameInput) {
+    frameInput.min = "0";
+    frameInput.max = String(MAX_FRAME_COUNTER);
+    frameInput.step = "1";
+    frameInput.addEventListener("input", () => {
+      const value = frameInput.valueAsNumber;
+      if (value > MAX_FRAME_COUNTER) {
+        frameInput.value = String(MAX_FRAME_COUNTER);
+      } else if (value < 0) {
+        frameInput.value = "0";
+      }
+    });
+  }
+
+  const cameraViewSelect = document.querySelector<HTMLSelectElement>(
+    "#vehicle-camera-view-input",
+  );
+  vehicleCameraViewSelect = cameraViewSelect;
+  populateVehicleCameraViewSelect();
+  enhanceSelect(cameraViewSelect);
+  cameraViewSelect?.addEventListener("change", () => {
+    if (vehicleCameraViewState === "ready") {
+      const value = Number(cameraViewSelect.value);
+      if (isVehicleCameraView(value)) {
+        vehicleCameraView = value;
+      }
+    }
+  });
+
+  const onFootCameraViewSelectElement =
+    document.querySelector<HTMLSelectElement>("#on-foot-camera-view-input");
+  onFootCameraViewSelect = onFootCameraViewSelectElement;
+  populateOnFootCameraViewSelect();
+  enhanceSelect(onFootCameraViewSelectElement);
+  onFootCameraViewSelectElement?.addEventListener("change", () => {
+    if (onFootCameraViewState === "ready") {
+      const value = Number(onFootCameraViewSelectElement.value);
+      if (isOnFootCameraView(value)) {
+        onFootCameraView = value;
+      }
+    }
+  });
+}
+
+function isGermanVersionFlag(value: unknown): value is number {
+  return value === 0 || value === 1;
+}
+
+function setGermanVersionFlagState(
+  value: number | null,
+  state: LoadState,
+): void {
+  germanVersionFlagState = state;
+  if (!germanVersionFlagInput) {
+    return;
+  }
+
+  germanVersionFlagInput.disabled = state !== "ready";
+  germanVersionFlagInput.checked =
+    state === "ready" && isGermanVersionFlag(value) && value === 1;
+}
+
+function readGermanVersionFlagInput(): number | null {
+  if (germanVersionFlagState !== "ready" || !germanVersionFlagInput) {
+    return null;
+  }
+  return germanVersionFlagInput.checked ? 1 : 0;
+}
+
+function setTickTimeState(value: number | null, state: LoadState): void {
+  tickTimeState = state;
+  if (!tickTimeInput) {
+    return;
+  }
+
+  tickTimeInput.disabled = state !== "ready";
+  if (state === "ready" && isFiniteFloat32(value)) {
+    tickTimeInput.value = String(value);
+    tickTimeInput.placeholder = "";
+  } else {
+    tickTimeInput.value = "";
+    tickTimeInput.placeholder = t(state === "failed" ? "load_failed" : "loading");
+  }
+}
+
+function refreshTickTimePlaceholder(): void {
+  if (tickTimeState === "ready" || !tickTimeInput) {
+    return;
+  }
+
+  tickTimeInput.placeholder = t(
+    tickTimeState === "failed" ? "load_failed" : "loading",
+  );
+}
+
+function readTickTimeInput(): number | null {
+  if (tickTimeState !== "ready" || !tickTimeInput) {
+    return null;
+  }
+
+  const rawValue = tickTimeInput.value.trim();
+  if (!rawValue) {
+    return null;
+  }
+  const value = Number(rawValue);
+  return isFiniteFloat32(value) ? value : null;
+}
+
+function isMissionPack(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 255;
+}
+
+function setMissionPackState(value: number | null, state: LoadState): void {
+  missionPackState = state;
+  if (!missionPackInput) {
+    return;
+  }
+
+  missionPackInput.disabled = state !== "ready";
+  if (state === "ready" && isMissionPack(value)) {
+    missionPackInput.value = String(value);
+    missionPackInput.placeholder = "";
+  } else {
+    missionPackInput.value = "";
+    missionPackInput.placeholder = t(
+      state === "failed" ? "load_failed" : "loading",
+    );
+  }
+}
+
+function refreshMissionPackPlaceholder(): void {
+  if (missionPackState === "ready" || !missionPackInput) {
+    return;
+  }
+
+  missionPackInput.placeholder = t(
+    missionPackState === "failed" ? "load_failed" : "loading",
+  );
+}
+
+function readMissionPackInput(): number | null {
+  if (missionPackState !== "ready" || !missionPackInput) {
+    return null;
+  }
+
+  const rawValue = missionPackInput.value.trim();
+  if (!rawValue) {
+    return null;
+  }
+  const value = Number(rawValue);
+  return isMissionPack(value) ? value : null;
+}
+
+function isVehicleCameraView(value: unknown): value is number {
+  return (
+    Number.isInteger(value) &&
+    Number(value) >= 0 &&
+    Number(value) < VEHICLE_CAMERA_VIEW_KEYS.length
+  );
+}
+
+function populateVehicleCameraViewSelect(): void {
+  if (!vehicleCameraViewSelect) {
+    return;
+  }
+
+  vehicleCameraViewSelect.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.disabled = true;
+  placeholder.hidden = true;
+  placeholder.selected = true;
+  vehicleCameraViewSelect.append(placeholder);
+
+  for (let index = 0; index < VEHICLE_CAMERA_VIEW_KEYS.length; index += 1) {
+    const option = document.createElement("option");
+    option.value = String(index);
+    vehicleCameraViewSelect?.append(option);
+  }
+  refreshVehicleCameraViewOptions();
+}
+
+function refreshVehicleCameraViewOptions(): void {
+  if (!vehicleCameraViewSelect) {
+    return;
+  }
+
+  const placeholder = vehicleCameraViewSelect.options[0];
+  if (placeholder) {
+    placeholder.textContent = t(
+      vehicleCameraViewState === "failed" ? "load_failed" : "loading",
+    );
+  }
+  VEHICLE_CAMERA_VIEW_KEYS.forEach((key, index) => {
+    const option = vehicleCameraViewSelect?.options[index + 1];
+    if (option) {
+      option.textContent = t(
+        `save.modify.modify_save.player.vehicle_camera_view_modes.${key}`,
+      );
+    }
+  });
+  refreshEnhancedSelect(vehicleCameraViewSelect);
+}
+
+function setVehicleCameraViewState(
+  value: number | null,
+  state: LoadState,
+): void {
+  vehicleCameraViewState = state;
+  if (!vehicleCameraViewSelect) {
+    return;
+  }
+
+  vehicleCameraViewSelect.disabled = state !== "ready";
+  if (state === "ready" && isVehicleCameraView(value)) {
+    vehicleCameraView = value;
+    vehicleCameraViewSelect.value = String(value);
+  } else {
+    vehicleCameraViewSelect.value = "";
+  }
+  refreshVehicleCameraViewOptions();
+}
+
+function isOnFootCameraView(value: unknown): value is number {
+  return (
+    Number.isInteger(value) &&
+    Number(value) >= 1 &&
+    Number(value) <= ON_FOOT_CAMERA_VIEW_KEYS.length
+  );
+}
+
+function populateOnFootCameraViewSelect(): void {
+  if (!onFootCameraViewSelect) {
+    return;
+  }
+
+  onFootCameraViewSelect.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.disabled = true;
+  placeholder.hidden = true;
+  placeholder.selected = true;
+  onFootCameraViewSelect.append(placeholder);
+
+  for (let index = 0; index < ON_FOOT_CAMERA_VIEW_KEYS.length; index += 1) {
+    const option = document.createElement("option");
+    option.value = String(index + 1);
+    onFootCameraViewSelect.append(option);
+  }
+  refreshOnFootCameraViewOptions();
+}
+
+function refreshOnFootCameraViewOptions(): void {
+  if (!onFootCameraViewSelect) {
+    return;
+  }
+
+  const placeholder = onFootCameraViewSelect.options[0];
+  if (placeholder) {
+    placeholder.textContent = t(
+      onFootCameraViewState === "failed" ? "load_failed" : "loading",
+    );
+  }
+  ON_FOOT_CAMERA_VIEW_KEYS.forEach((key, index) => {
+    const option = onFootCameraViewSelect?.options[index + 1];
+    if (option) {
+      option.textContent = t(
+        `save.modify.modify_save.player.on_foot_camera_view_modes.${key}`,
+      );
+    }
+  });
+  refreshEnhancedSelect(onFootCameraViewSelect);
+}
+
+function setOnFootCameraViewState(
+  value: number | null,
+  state: LoadState,
+): void {
+  onFootCameraViewState = state;
+  if (!onFootCameraViewSelect) {
+    return;
+  }
+
+  onFootCameraViewSelect.disabled = state !== "ready";
+  if (state === "ready" && isOnFootCameraView(value)) {
+    onFootCameraView = value;
+    onFootCameraViewSelect.value = String(value);
+  } else {
+    onFootCameraViewSelect.value = "";
+  }
+  refreshOnFootCameraViewOptions();
+}
+
+function setGameSpeedState(value: number | null, state: LoadState): void {
+  gameSpeedState = state;
+  if (!gameSpeedInput) {
+    return;
+  }
+
+  gameSpeedInput.disabled = state !== "ready";
+  if (state === "ready" && isGameSpeed(value)) {
+    gameSpeedInput.value = String(value);
+    gameSpeedInput.placeholder = "";
+  } else {
+    gameSpeedInput.value = "";
+    gameSpeedInput.placeholder = t(state === "failed" ? "load_failed" : "loading");
+  }
+}
+
+function refreshGameSpeedPlaceholder(): void {
+  if (gameSpeedState === "ready" || !gameSpeedInput) {
+    return;
+  }
+
+  gameSpeedInput.placeholder = t(
+    gameSpeedState === "failed" ? "load_failed" : "loading",
+  );
+}
+
+function readGameSpeedInput(): number | null {
+  if (gameSpeedState !== "ready" || !gameSpeedInput) {
+    return null;
+  }
+
+  const rawValue = gameSpeedInput.value.trim();
+  if (!rawValue) {
+    return null;
+  }
+  const value = Number(rawValue);
+  return isGameSpeed(value) ? value : null;
+}
+
+function isFrameCounter(value: unknown): value is number {
+  return (
+    Number.isInteger(value) &&
+    Number(value) >= 0 &&
+    Number(value) <= MAX_FRAME_COUNTER
+  );
+}
+
+function setFrameCounterState(value: number | null, state: LoadState): void {
+  frameCounterState = state;
+  if (!frameCounterInput) {
+    return;
+  }
+
+  frameCounterInput.disabled = state !== "ready";
+  if (state === "ready" && isFrameCounter(value)) {
+    frameCounterInput.value = String(value);
+    frameCounterInput.placeholder = "";
+  } else {
+    frameCounterInput.value = "";
+    frameCounterInput.placeholder = t(
+      state === "failed" ? "load_failed" : "loading",
+    );
+  }
+}
+
+function refreshFrameCounterPlaceholder(): void {
+  if (frameCounterState === "ready" || !frameCounterInput) {
+    return;
+  }
+
+  frameCounterInput.placeholder = t(
+    frameCounterState === "failed" ? "load_failed" : "loading",
+  );
+}
+
+function readFrameCounterInput(): number | null {
+  if (frameCounterState !== "ready" || !frameCounterInput) {
+    return null;
+  }
+
+  const value = frameCounterInput.valueAsNumber;
+  return isFrameCounter(value) ? value : null;
+}
+
 function syncTimeValuesFromInputs(): SaveTimeState | null {
   if (!currentTimeSnapshot) {
     return null;
@@ -654,6 +1132,17 @@ function updateWeatherDisplay(): void {
   setWeatherSelectState(weatherSelectPrevious, weatherPrevious, weatherState);
   setWeatherSelectState(weatherSelectCurrent, weatherCurrent, weatherState);
   setWeatherSelectState(weatherSelectForced, weatherForced, weatherState);
+  if (weatherTimerInput) {
+    weatherTimerInput.disabled = weatherState !== "ready";
+    if (weatherState !== "ready") {
+      weatherTimerInput.value = "";
+      weatherTimerInput.placeholder = t(
+        weatherState === "failed" ? "load_failed" : "loading",
+      );
+    } else {
+      weatherTimerInput.placeholder = "";
+    }
+  }
 }
 
 function updateCheatDisplay(): void {
@@ -679,6 +1168,53 @@ function updateCheatDisplay(): void {
   }
 }
 
+function setBooleanOptionInput(
+  input: HTMLInputElement | null,
+  value: boolean | null,
+  state: LoadState,
+): void {
+  if (!input) {
+    return;
+  }
+
+  input.disabled = state !== "ready";
+  input.checked = state === "ready" && value === true;
+}
+
+function setCarTheftHelpShownState(
+  value: boolean | null,
+  state: LoadState,
+): void {
+  carTheftHelpShownState = state;
+  setBooleanOptionInput(carTheftHelpShownInput, value, state);
+}
+
+function setupPromptBoxControl(): void {
+  carTheftHelpShownInput = document.querySelector<HTMLInputElement>(
+    "#car-theft-help-shown-input",
+  );
+}
+
+function setTaxiNitroState(value: boolean | null, state: LoadState): void {
+  taxiNitroState = state;
+  setBooleanOptionInput(taxiNitroInput, value, state);
+}
+
+function setProstitutePaysPlayerState(
+  value: boolean | null,
+  state: LoadState,
+): void {
+  prostitutePaysPlayerState = state;
+  setBooleanOptionInput(prostitutePaysPlayerInput, value, state);
+}
+
+function setupPlayerFlagControls(): void {
+  taxiNitroInput = document.querySelector<HTMLInputElement>("#taxi-nitro-input");
+  prostitutePaysPlayerInput = document.querySelector<HTMLInputElement>(
+    "#prostitute-pays-player-input",
+  );
+}
+
 function setupWorldControls(): void {
   weatherSelectPrevious = document.querySelector<HTMLSelectElement>(
     "#weather-previous-input",
@@ -688,6 +1224,9 @@ function setupWorldControls(): void {
   );
   weatherSelectForced = document.querySelector<HTMLSelectElement>(
     "#weather-forced-input",
+  );
+  weatherTimerInput = document.querySelector<HTMLInputElement>(
+    "#weather-timer-input",
   );
 
   populateWeatherSelect(weatherSelectPrevious, false);
@@ -723,7 +1262,217 @@ function setupLocationControls(): void {
   currentIslandSelect = document.querySelector<HTMLSelectElement>(
     "#current-island-input",
   );
+  currentInteriorIdSelect = document.querySelector<HTMLSelectElement>(
+    "#current-interior-select",
+  );
+  currentInteriorCustomField = document.querySelector<HTMLElement>(
+    "#current-interior-custom-field",
+  );
+  currentInteriorCustomInput = document.querySelector<HTMLInputElement>(
+    "#current-interior-custom-id",
+  );
+  currentInteriorIdSelect?.addEventListener("change", () => {
+    const isCustom = currentInteriorIdSelect?.value === "custom";
+    if (isCustom && currentInteriorCustomInput) {
+      const currentValue = currentInteriorCustomInput.valueAsNumber;
+      if (!Number.isInteger(currentValue) || currentValue < 19) {
+        currentInteriorCustomInput.value = "19";
+      }
+    }
+    updateInteriorCustomInputState();
+    refreshInteriorIdDescription();
+  });
+  currentInteriorCustomInput?.addEventListener(
+    "input",
+    refreshInteriorIdDescription,
+  );
+  currentInteriorCustomInput?.addEventListener("change", () => {
+    if (!currentInteriorCustomInput || currentInteriorCustomInput.value === "") {
+      refreshInteriorIdDescription();
+      return;
+    }
+
+    const value = currentInteriorCustomInput.valueAsNumber;
+    if (Number.isFinite(value) && Number.isInteger(value)) {
+      currentInteriorCustomInput.value = String(
+        Math.min(MAX_INTERIOR_ID, Math.max(19, value)),
+      );
+    }
+    refreshInteriorIdDescription();
+  });
+  currentPositionInputs = [
+    "#current-position-x",
+    "#current-position-y",
+    "#current-position-z",
+  ].map((selector) => document.querySelector<HTMLInputElement>(selector));
   enhanceSelect(currentIslandSelect);
+  enhanceSelect(currentInteriorIdSelect);
+  setCurrentInteriorIdState(null, "loading");
+  setCurrentPositionState(null, "loading");
+}
+
+function isInteriorId(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_INTERIOR_ID
+  );
+}
+
+function setCurrentInteriorIdState(
+  value: number | null,
+  state: LoadState,
+): void {
+  currentInteriorIdState = state;
+  const readyValue = state === "ready" && isInteriorId(value) ? value : null;
+  const isReady = readyValue !== null;
+  const isCustom = readyValue !== null && readyValue >= 19;
+  if (currentInteriorIdSelect) {
+    currentInteriorIdSelect.disabled = state !== "ready";
+    currentInteriorIdSelect.value = isReady
+      ? isCustom
+        ? "custom"
+        : String(readyValue)
+      : "";
+    if (!isReady) {
+      const placeholder = currentInteriorIdSelect.options[0];
+      if (placeholder) {
+        placeholder.textContent = t(
+          state === "failed" ? "load_failed" : "loading",
+        );
+      }
+    }
+    refreshEnhancedSelect(currentInteriorIdSelect);
+  }
+  if (currentInteriorCustomInput) {
+    currentInteriorCustomInput.value = isCustom ? String(readyValue) : "";
+  }
+  if (currentInteriorCustomField) {
+    currentInteriorCustomField.hidden = !isReady || !isCustom;
+  }
+  updateInteriorCustomInputState();
+  refreshInteriorIdDescription();
+}
+
+function updateInteriorCustomInputState(): void {
+  const isCustom = currentInteriorIdSelect?.value === "custom";
+  if (currentInteriorCustomField) {
+    currentInteriorCustomField.hidden =
+      currentInteriorIdState !== "ready" || !isCustom;
+  }
+  if (currentInteriorCustomInput) {
+    currentInteriorCustomInput.disabled =
+      currentInteriorIdState !== "ready" || !isCustom;
+  }
+}
+
+function refreshInteriorIdDescription(): void {
+  const description = document.querySelector<HTMLElement>(
+    "#current-interior-description",
+  );
+  if (!description) {
+    return;
+  }
+
+  if (currentInteriorIdState !== "ready") {
+    description.textContent = t(
+      currentInteriorIdState === "failed" ? "load_failed" : "loading",
+    );
+    return;
+  }
+
+  const value = readCurrentInteriorIdInput();
+  if (value === null) {
+    const key = currentInteriorIdSelect?.value === "custom"
+      ? "interior_id_states.custom_invalid"
+      : "interior_id_states.invalid";
+    description.textContent = t(`save.modify.modify_save.location.${key}`);
+    return;
+  }
+
+  const key = value === 0
+    ? "interior_id_states.outside"
+    : value <= 18
+      ? "interior_id_states.regular"
+      : value <= 100
+        ? "interior_id_states.extended"
+        : "interior_id_states.out_of_range";
+  description.textContent = t(
+    `save.modify.modify_save.location.${key}`,
+    { id: value },
+  );
+}
+
+function readCurrentInteriorIdInput(): number | null {
+  if (currentInteriorIdState !== "ready" || !currentInteriorIdSelect) {
+    return null;
+  }
+
+  if (currentInteriorIdSelect.value === "custom") {
+    const value = currentInteriorCustomInput?.valueAsNumber;
+    return isInteriorId(value) && value >= 19 ? value : null;
+  }
+
+  if (!currentInteriorIdSelect.value) {
+    return null;
+  }
+  const value = Number(currentInteriorIdSelect.value);
+  return isInteriorId(value) && value <= 18 ? value : null;
+}
+
+function isPositionCoordinates(value: unknown): value is PositionCoordinates {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((coordinate) =>
+      typeof coordinate === "number" &&
+      Number.isFinite(coordinate) &&
+      Number.isFinite(Math.fround(coordinate)),
+    )
+  );
+}
+
+function setCurrentPositionState(
+  value: PositionCoordinates | null,
+  state: LoadState,
+): void {
+  currentPosition = state === "ready" ? value : null;
+  currentPositionState = state;
+  currentPositionInputs.forEach((input, index) => {
+    if (!input) {
+      return;
+    }
+
+    input.disabled = currentPosition === null;
+    if (currentPosition) {
+      input.value = currentPosition[index].toString();
+      input.placeholder = "";
+    } else {
+      input.value = "";
+      input.placeholder = t(state === "failed" ? "load_failed" : "loading");
+    }
+  });
+}
+
+function refreshCurrentPositionPlaceholders(): void {
+  if (currentPositionState === "ready") {
+    return;
+  }
+
+  const placeholder = t(
+    currentPositionState === "failed" ? "load_failed" : "loading",
+  );
+  currentPositionInputs.forEach((input) => {
+    if (input) {
+      input.placeholder = placeholder;
+    }
+  });
+}
+
+function readCurrentPositionInputs(): PositionCoordinates | null {
+  const values = currentPositionInputs.map((input) => input?.valueAsNumber);
+  return isPositionCoordinates(values) ? values : null;
 }
 
 function isIslandId(value: unknown): value is number {
@@ -768,7 +1517,17 @@ function isWeatherInfo(value: WeatherInfo | null): value is WeatherInfo {
     !!value &&
     isWeatherId(value.previous) &&
     isWeatherId(value.current) &&
-    (isWeatherId(value.forced) || value.forced === FORCED_WEATHER_NONE)
+    (isWeatherId(value.forced) || value.forced === FORCED_WEATHER_NONE) &&
+    isWeatherTimer(value.weather_timer)
+  );
+}
+
+function isWeatherTimer(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 4_294_967_295
   );
 }
 
@@ -787,6 +1546,9 @@ function closeWorldSelects(): void {
 function closeLocationSelect(): void {
   if (currentIslandSelect) {
     closeEnhancedSelect(currentIslandSelect);
+  }
+  if (currentInteriorIdSelect) {
+    closeEnhancedSelect(currentInteriorIdSelect);
   }
 }
 
@@ -820,7 +1582,19 @@ export async function showEditor(): Promise<void> {
   timeSnapshotState = "loading";
   weatherState = "loading";
   cheatState = "loading";
+  setCarTheftHelpShownState(null, "loading");
+  setTaxiNitroState(null, "loading");
+  setProstitutePaysPlayerState(null, "loading");
+  setGermanVersionFlagState(null, "loading");
+  setTickTimeState(null, "loading");
+  setMissionPackState(null, "loading");
+  setGameSpeedState(null, "loading");
+  setFrameCounterState(null, "loading");
+  setVehicleCameraViewState(null, "loading");
+  setOnFootCameraViewState(null, "loading");
   setCurrentIslandState(null, "loading");
+  setCurrentInteriorIdState(null, "loading");
+  setCurrentPositionState(null, "loading");
   updateTimeDisplay();
   updateWeatherDisplay();
   updateCheatDisplay();
@@ -895,6 +1669,153 @@ export async function showEditor(): Promise<void> {
   requests.push(
     (async () => {
       try {
+        const value = await invoke<number | null>("get_game_speed");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isGameSpeed(value)) {
+          throw new Error("Invalid get_game_speed value");
+        }
+
+        setGameSpeedState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_game_speed:", error);
+        if (currentRequest === requestId) {
+          setGameSpeedState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_frame_counter");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isFrameCounter(value)) {
+          throw new Error("Invalid get_frame_counter value");
+        }
+
+        setFrameCounterState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_frame_counter:", error);
+        if (currentRequest === requestId) {
+          setFrameCounterState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_vehicle_camera_view");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isVehicleCameraView(value)) {
+          throw new Error("Invalid get_vehicle_camera_view value");
+        }
+
+        setVehicleCameraViewState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_vehicle_camera_view:", error);
+        if (currentRequest === requestId) {
+          setVehicleCameraViewState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_on_foot_camera_view");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isOnFootCameraView(value)) {
+          throw new Error("Invalid get_on_foot_camera_view value");
+        }
+
+        setOnFootCameraViewState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_on_foot_camera_view:", error);
+        if (currentRequest === requestId) {
+          setOnFootCameraViewState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_german_version_flag");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isGermanVersionFlag(value)) {
+          throw new Error("Invalid get_german_version_flag value");
+        }
+
+        setGermanVersionFlagState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_german_version_flag:", error);
+        if (currentRequest === requestId) {
+          setGermanVersionFlagState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_tick_time");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isFiniteFloat32(value)) {
+          throw new Error("Invalid get_tick_time value");
+        }
+
+        setTickTimeState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_tick_time:", error);
+        if (currentRequest === requestId) {
+          setTickTimeState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_mission_pack");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isMissionPack(value)) {
+          throw new Error("Invalid get_mission_pack value");
+        }
+
+        setMissionPackState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_mission_pack:", error);
+        if (currentRequest === requestId) {
+          setMissionPackState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
         const value = await invoke<WeatherInfo | null>("get_weather");
         if (currentRequest !== requestId) {
           return;
@@ -906,6 +1827,9 @@ export async function showEditor(): Promise<void> {
         weatherPrevious = value.previous;
         weatherCurrent = value.current;
         weatherForced = value.forced;
+        if (weatherTimerInput) {
+          weatherTimerInput.value = String(value.weather_timer);
+        }
         weatherState = "ready";
         updateWeatherDisplay();
       } catch (error) {
@@ -945,6 +1869,69 @@ export async function showEditor(): Promise<void> {
   requests.push(
     (async () => {
       try {
+        const value = await invoke<boolean | null>("get_car_theft_help_shown");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (typeof value !== "boolean") {
+          throw new Error("Invalid get_car_theft_help_shown value");
+        }
+
+        setCarTheftHelpShownState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_car_theft_help_shown:", error);
+        if (currentRequest === requestId) {
+          setCarTheftHelpShownState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<boolean | null>("get_taxi_nitro");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (typeof value !== "boolean") {
+          throw new Error("Invalid get_taxi_nitro value");
+        }
+
+        setTaxiNitroState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_taxi_nitro:", error);
+        if (currentRequest === requestId) {
+          setTaxiNitroState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<boolean | null>("get_prostitute_pays_player");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (typeof value !== "boolean") {
+          throw new Error("Invalid get_prostitute_pays_player value");
+        }
+
+        setProstitutePaysPlayerState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_prostitute_pays_player:", error);
+        if (currentRequest === requestId) {
+          setProstitutePaysPlayerState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
         const value = await invoke<number | null>("get_current_island");
         if (currentRequest !== requestId) {
           return;
@@ -958,6 +1945,48 @@ export async function showEditor(): Promise<void> {
         console.error("Failed to call get_current_island:", error);
         if (currentRequest === requestId) {
           setCurrentIslandState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<number | null>("get_current_interior_id");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isInteriorId(value)) {
+          throw new Error("Invalid get_current_interior_id value");
+        }
+
+        setCurrentInteriorIdState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_current_interior_id:", error);
+        if (currentRequest === requestId) {
+          setCurrentInteriorIdState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<unknown>("get_current_position");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (!isPositionCoordinates(value)) {
+          throw new Error("Invalid get_current_position value");
+        }
+
+        setCurrentPositionState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_current_position:", error);
+        if (currentRequest === requestId) {
+          setCurrentPositionState(null, "failed");
         }
       }
     })(),
@@ -1026,7 +2055,18 @@ function showEditorStatus(message: string, kind: EditorStatus): void {
   statusTimer = window.setTimeout(hideEditorStatus, 3000);
 }
 
-async function openSlotWindow(saveName: string, saveVersion: string): Promise<void> {
+async function openSlotWindow(
+  saveName: string,
+  saveVersion: string,
+  weatherTimerValue: number,
+  germanVersionFlag: number,
+  tickTime: number,
+  missionPack: number,
+  gameSpeed: number,
+  frameCounter: number,
+  vehicleCameraView: number,
+  onFootCameraView: number,
+): Promise<void> {
   if (slotWindowOpening) {
     return;
   }
@@ -1061,6 +2101,49 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
     }
     query.set("saveIslandId", String(islandId));
 
+    if (currentInteriorIdState !== "ready") {
+      showEditorStatus(
+        t("save.modify.modify_save.field_load_failed", {
+          field: t("save.modify.modify_save.location.interior_id"),
+        }),
+        "error",
+      );
+      return;
+    }
+    const interiorId = readCurrentInteriorIdInput();
+    if (interiorId === null) {
+      const errorKey = currentInteriorIdSelect?.value === "custom"
+        ? "interior_id_states.custom_invalid"
+        : "interior_id_states.invalid";
+      showEditorStatus(
+        t(`save.modify.modify_save.location.${errorKey}`),
+        "error",
+      );
+      return;
+    }
+    query.set("saveInteriorId", String(interiorId));
+
+    if (currentPositionState !== "ready") {
+      showEditorStatus(
+        t("save.modify.modify_save.field_load_failed", {
+          field: t("save.modify.modify_save.location.camera_coordinates"),
+        }),
+        "error",
+      );
+      return;
+    }
+    const position = readCurrentPositionInputs();
+    if (!position) {
+      showEditorStatus(
+        t("save.modify.modify_save.location.invalid_coordinates"),
+        "error",
+      );
+      return;
+    }
+    query.set("savePositionX", String(position[0]));
+    query.set("savePositionY", String(position[1]));
+    query.set("savePositionZ", String(position[2]));
+
     const timeState = syncTimeValuesFromInputs();
     if (!timeState) {
       showEditorStatus(
@@ -1077,7 +2160,24 @@ async function openSlotWindow(saveName: string, saveVersion: string): Promise<vo
     query.set("savePreviousWeather", String(weatherPrevious));
     query.set("saveCurrentWeather", String(weatherCurrent));
     query.set("saveForcedWeather", String(weatherForced));
+    query.set("saveWeatherTimer", String(weatherTimerValue));
+    query.set("saveGermanVersionFlag", String(germanVersionFlag));
+    query.set("saveTickTime", String(tickTime));
+    query.set("saveMissionPack", String(missionPack));
+    query.set("saveGameSpeed", String(gameSpeed));
+    query.set("saveFrameCounter", String(frameCounter));
+    query.set("saveVehicleCameraView", String(vehicleCameraView));
+    query.set("saveOnFootCameraView", String(onFootCameraView));
     query.set("saveCheated", cheated ? "1" : "0");
+    query.set(
+      "saveCarTheftHelpShown",
+      carTheftHelpShownInput?.checked ? "1" : "0",
+    );
+    query.set("saveTaxiNitro", taxiNitroInput?.checked ? "1" : "0");
+    query.set(
+      "saveProstitutePaysPlayer",
+      prostitutePaysPlayerInput?.checked ? "1" : "0",
+    );
 
     new WebviewWindow(SLOT_WINDOW_LABEL, {
       url: `slot-picker.html?${query.toString()}`,
@@ -1149,9 +2249,106 @@ async function saveEditor(): Promise<void> {
     );
     return;
   }
+  const weatherTimerValue = weatherTimerInput?.valueAsNumber;
+  if (!isWeatherTimer(weatherTimerValue)) {
+    showEditorStatus(
+      t("save.modify.modify_save.weather.timer_invalid"),
+      "error",
+    );
+    return;
+  }
+  const germanVersionFlag = readGermanVersionFlagInput();
+  if (germanVersionFlagState !== "ready" || germanVersionFlag === null) {
+    showEditorStatus(
+      t("save.modify.modify_save.save_data.german_version_flag_invalid"),
+      "error",
+    );
+    return;
+  }
+  const tickTime = readTickTimeInput();
+  if (tickTimeState !== "ready" || tickTime === null) {
+    showEditorStatus(
+      t("save.modify.modify_save.save_data.tick_time_invalid"),
+      "error",
+    );
+    return;
+  }
+  const missionPack = readMissionPackInput();
+  if (missionPackState !== "ready" || missionPack === null) {
+    showEditorStatus(
+      t("save.modify.modify_save.save_data.mission_pack_invalid"),
+      "error",
+    );
+    return;
+  }
+  const gameSpeed = readGameSpeedInput();
+  if (gameSpeedState !== "ready" || gameSpeed === null) {
+    showEditorStatus(
+      t("save.modify.modify_save.save_data.game_speed_invalid"),
+      "error",
+    );
+    return;
+  }
+  const frameCounter = readFrameCounterInput();
+  if (frameCounterState !== "ready" || frameCounter === null) {
+    showEditorStatus(
+      t("save.modify.modify_save.save_data.frame_counter_invalid"),
+      "error",
+    );
+    return;
+  }
+  if (
+    vehicleCameraViewState !== "ready" ||
+    !isVehicleCameraView(vehicleCameraView)
+  ) {
+    showEditorStatus(
+      t("save.modify.modify_save.player.vehicle_camera_view_invalid"),
+      "error",
+    );
+    return;
+  }
+  if (
+    onFootCameraViewState !== "ready" ||
+    !isOnFootCameraView(onFootCameraView)
+  ) {
+    showEditorStatus(
+      t("save.modify.modify_save.player.on_foot_camera_view_invalid"),
+      "error",
+    );
+    return;
+  }
   if (cheatState !== "ready") {
     showEditorStatus(
       t("save.modify.modify_save.cheat.load_failed"),
+      "error",
+    );
+    return;
+  }
+  if (carTheftHelpShownState !== "ready" || !carTheftHelpShownInput) {
+    showEditorStatus(
+      t("save.modify.modify_save.field_load_failed", {
+        field: t(
+          "save.modify.modify_save.prompt_box.car_theft_help_shown",
+        ),
+      }),
+      "error",
+    );
+    return;
+  }
+  if (taxiNitroState !== "ready" || !taxiNitroInput) {
+    showEditorStatus(
+      t("save.modify.modify_save.field_load_failed", {
+        field: t("save.modify.modify_save.player.taxi_nitro"),
+      }),
+      "error",
+    );
+    return;
+  }
+  if (prostitutePaysPlayerState !== "ready" || !prostitutePaysPlayerInput) {
+    showEditorStatus(
+      t("save.modify.modify_save.field_load_failed", {
+        field: t("save.modify.modify_save.player.prostitute_pays_player"),
+      }),
       "error",
     );
     return;
@@ -1169,7 +2366,18 @@ async function saveEditor(): Promise<void> {
     return;
   }
 
-  await openSlotWindow(saveName, saveVersion);
+  await openSlotWindow(
+    saveName,
+    saveVersion,
+    weatherTimerValue,
+    germanVersionFlag,
+    tickTime,
+    missionPack,
+    gameSpeed,
+    frameCounter,
+    vehicleCameraView,
+    onFootCameraView,
+  );
 }
 
 export function closeEditor(notifySaves = true, animate = true): void {

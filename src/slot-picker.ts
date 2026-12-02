@@ -8,6 +8,7 @@ import {
 } from "./events";
 import { initI18n, onLocaleChange, t, tBackend } from "./i18n";
 import { watchThemeChanges } from "./settings";
+import { isFiniteFloat32, isGameSpeed } from "./float32";
 import { parseSaveTimeState } from "./time-state";
 
 initI18n();
@@ -19,6 +20,7 @@ const MAX_MINUTE_LENGTH = 4_294_967_295;
 const MIN_WEATHER_ID = 0;
 const MAX_WEATHER_ID = 22;
 const FORCED_WEATHER_NONE = 65_535;
+const MAX_INTERIOR_ID = 4_294_967_295;
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -32,9 +34,19 @@ function isWeatherId(value: number): boolean {
   );
 }
 
+function isValidFloat32(value: number): boolean {
+  return Number.isFinite(value) && Number.isFinite(Math.fround(value));
+}
+
+function isWeatherTimer(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 4_294_967_295;
+}
+
 const STAT_LIMITS = [
   { name: "saveWealth", max: 999_999_999 },
   { name: "saveDisplayedWealth", max: 999_999_999 },
+  { name: "saveMaxChaos", max: 4_294_967_295 },
+  { name: "saveMaxWantedLevel", max: 4_294_967_295 },
   { name: "saveIslandId", max: 3 },
   { name: "saveTimesCheated", max: 4_294_967_295 },
   { name: "saveHealth", max: 176 },
@@ -58,6 +70,10 @@ type SlotStatus = "success" | "error";
 const params = new URLSearchParams(window.location.search);
 const saveName = params.get("saveName") ?? "";
 const saveVersion = params.get("saveVersion") ?? "";
+const savePositionX = Number(params.get("savePositionX") ?? "NaN");
+const savePositionY = Number(params.get("savePositionY") ?? "NaN");
+const savePositionZ = Number(params.get("savePositionZ") ?? "NaN");
+const saveInteriorId = Number(params.get("saveInteriorId") ?? "NaN");
 const statValues: Record<string, number> = {};
 for (const stat of STAT_LIMITS) {
   statValues[stat.name] = Number(params.get(stat.name) ?? "0");
@@ -79,7 +95,25 @@ const saveCurrentWeather = Number(params.get("saveCurrentWeather") ?? "0");
 const saveForcedWeather = Number(
   params.get("saveForcedWeather") ?? String(FORCED_WEATHER_NONE),
 );
+const saveWeatherTimer = Number(params.get("saveWeatherTimer") ?? "NaN");
+const saveGermanVersionFlag = Number(
+  params.get("saveGermanVersionFlag") ?? "NaN",
+);
+const saveTickTime = Number(params.get("saveTickTime") ?? "NaN");
+const saveMissionPack = Number(params.get("saveMissionPack") ?? "NaN");
+const saveGameSpeed = Number(params.get("saveGameSpeed") ?? "NaN");
+const saveFrameCounter = Number(params.get("saveFrameCounter") ?? "NaN");
+const saveVehicleCameraView = Number(
+  params.get("saveVehicleCameraView") ?? "NaN",
+);
+const saveOnFootCameraView = Number(
+  params.get("saveOnFootCameraView") ?? "NaN",
+);
 const saveCheated = params.get("saveCheated") === "1";
+const saveCarTheftHelpShown = params.get("saveCarTheftHelpShown") === "1";
+const saveTaxiNitro = params.get("saveTaxiNitro") === "1";
+const saveProstitutePaysPlayer =
+  params.get("saveProstitutePaysPlayer") === "1";
 
 const title = document.querySelector<HTMLElement>("#slot-window-title");
 const subtitle = document.querySelector<HTMLElement>("#slot-window-subtitle");
@@ -206,7 +240,11 @@ async function applySlot(targetSlot: number): Promise<void> {
           : await invoke<string>("save_modify_apply", {
               saveName,
               saveVersion,
+              saveInteriorId,
               ...statValues,
+              savePositionX,
+              savePositionY,
+              savePositionZ,
               saveTimeState,
               saveHour,
               saveMinute,
@@ -215,7 +253,18 @@ async function applySlot(targetSlot: number): Promise<void> {
               savePreviousWeather,
               saveCurrentWeather,
               saveForcedWeather,
+              saveWeatherTimer,
+              saveGermanVersionFlag,
+              saveTickTime,
+              saveMissionPack,
+              saveGameSpeed,
+              saveFrameCounter,
+              saveVehicleCameraView,
+              saveOnFootCameraView,
               saveCheated,
+              saveCarTheftHelpShown,
+              saveTaxiNitro,
+              saveProstitutePaysPlayer,
               targetSlot,
             });
     if (result !== "Ok") {
@@ -248,6 +297,23 @@ async function loadSlots(): Promise<void> {
   } else if (
     !saveName.trim() ||
     !saveVersion ||
+    !isValidFloat32(savePositionX) ||
+    !isValidFloat32(savePositionY) ||
+    !isValidFloat32(savePositionZ) ||
+    !Number.isInteger(saveInteriorId) ||
+    saveInteriorId < 0 ||
+    saveInteriorId > MAX_INTERIOR_ID ||
+    !isFiniteFloat32(saveTickTime) ||
+    !isGameSpeed(saveGameSpeed) ||
+    !Number.isInteger(saveFrameCounter) ||
+    saveFrameCounter < 0 ||
+    saveFrameCounter > 4_294_967_295 ||
+    !Number.isInteger(saveVehicleCameraView) ||
+    saveVehicleCameraView < 0 ||
+    saveVehicleCameraView > 4 ||
+    !Number.isInteger(saveOnFootCameraView) ||
+    saveOnFootCameraView < 1 ||
+    saveOnFootCameraView > 4 ||
     !saveTimeState ||
     STAT_LIMITS.some((stat) => {
       const value = statValues[stat.name];
@@ -267,6 +333,11 @@ async function loadSlots(): Promise<void> {
     saveMinuteLength > MAX_MINUTE_LENGTH ||
     !isWeatherId(savePreviousWeather) ||
     !isWeatherId(saveCurrentWeather) ||
+    !isWeatherTimer(saveWeatherTimer) ||
+    ![0, 1].includes(saveGermanVersionFlag) ||
+    !Number.isInteger(saveMissionPack) ||
+    saveMissionPack < 0 ||
+    saveMissionPack > 255 ||
     !(
       isWeatherId(saveForcedWeather) ||
       saveForcedWeather === FORCED_WEATHER_NONE

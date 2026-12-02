@@ -8,6 +8,12 @@ pub(super) const BLOCK_LENGTH: usize = 5;
 pub(super) const VALUE_LENGTH: usize = 4;
 pub(super) const LOCATION_BLOCK_INDEX: usize = 0;
 pub(super) const ISLAND_ID_OFFSET_AFTER_MARKER: usize = 0x006C;
+pub(super) const INTERIOR_ID_OFFSET_AFTER_MARKER: usize = 0x00C4;
+pub(super) const MAX_WANTED_LEVEL_OFFSET_AFTER_MARKER: usize = 0x00E4;
+pub(super) const MAX_CHAOS_OFFSET_AFTER_MARKER: usize = 0x00E8;
+pub(super) const CAR_THEFT_HELP_SHOWN_OFFSET_AFTER_MARKER: usize = 0x0134;
+pub(super) const TAXI_NITRO_OFFSET_AFTER_MARKER: usize = 0x0135;
+pub(super) const PROSTITUTE_PAYS_PLAYER_OFFSET_AFTER_MARKER: usize = 0x0136;
 pub(super) const MAX_ISLAND_ID: u32 = 3;
 pub(super) const MONEY_BLOCK_INDEX: usize = 15;
 pub(super) const MONEY_OFFSET_AFTER_MARKER: usize = 4;
@@ -84,6 +90,17 @@ pub(super) fn block_value_offset(
 ) -> Option<usize> {
     let offset = find_block(block_index, data)? + BLOCK_LENGTH + offset_after_marker;
     (offset + VALUE_LENGTH <= data.len()).then_some(offset)
+}
+
+pub(super) fn block_byte_offset(
+    data: &[u8],
+    block_index: usize,
+    offset_after_marker: usize,
+) -> Option<usize> {
+    let offset = find_block(block_index, data)?
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(offset_after_marker)?;
+    (offset < data.len()).then_some(offset)
 }
 
 pub(super) fn displayed_money_offset(data: &[u8]) -> Option<usize> {

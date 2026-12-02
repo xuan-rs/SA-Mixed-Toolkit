@@ -11,6 +11,7 @@ const BLOCK_MARKER: &[u8] = b"BLOCK";
 const BLOCK_LENGTH: usize = 5;
 const MINUTE_LENGTH_OFFSET_AFTER_MARKER: usize = 0x7c;
 const MINUTE_LENGTH_VALUE_LENGTH: usize = 4;
+const GLOBAL_TIMER_OFFSET_AFTER_MARKER: usize = 0x94;
 const MONTH_OFFSET_AFTER_MARKER: usize = 0x84;
 const DAY_OFFSET_AFTER_MARKER: usize = 0x85;
 const HOUR_OFFSET_AFTER_MARKER: usize = 0x86;
@@ -36,6 +37,7 @@ pub struct TimeState {
     pub minute: u8,
     pub weekday: u8,
     pub minute_length: u32,
+    pub global_timer: u32,
     pub copy_flag: bool,
     pub copied_month: u8,
     pub copied_day: u8,
@@ -120,6 +122,16 @@ pub fn minute_length_from_data(data: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(bytes))
 }
 
+// Reads the raw global game timer in seconds.
+pub fn global_timer_from_data(data: &[u8]) -> Option<u32> {
+    let offset = u32_offset(data, GLOBAL_TIMER_OFFSET_AFTER_MARKER)?;
+    let bytes: [u8; MINUTE_LENGTH_VALUE_LENGTH] = data
+        .get(offset..offset + MINUTE_LENGTH_VALUE_LENGTH)?
+        .try_into()
+        .ok()?;
+    Some(u32::from_le_bytes(bytes))
+}
+
 // Writes the configured in-game minute length.
 // 写入游戏内分钟长度。
 pub fn set_minute_length(data: &mut [u8], value: u32) -> Result<(), String> {
@@ -139,6 +151,7 @@ pub fn time_from_data(data: &[u8]) -> Option<TimeState> {
         minute: byte_at(data, MINUTE_OFFSET_AFTER_MARKER)?,
         weekday: byte_at(data, WEEKDAY_OFFSET_AFTER_MARKER)?,
         minute_length: minute_length_from_data(data)?,
+        global_timer: global_timer_from_data(data)?,
         copy_flag: byte_at(data, COPY_FLAG_OFFSET_AFTER_MARKER)? != 0,
         copied_month: byte_at(data, COPIED_MONTH_OFFSET_AFTER_MARKER)?,
         copied_day: byte_at(data, COPIED_DAY_OFFSET_AFTER_MARKER)?,
@@ -215,6 +228,11 @@ pub fn set_time(data: &mut [u8], value: &TimeState) -> Result<(), String> {
         .ok_or_else(|| String::from(error::MISSING_MINUTE_LENGTH))?;
     data[offset..offset + MINUTE_LENGTH_VALUE_LENGTH]
         .copy_from_slice(&value.minute_length.to_le_bytes());
+
+    let global_timer_offset = u32_offset(data, GLOBAL_TIMER_OFFSET_AFTER_MARKER)
+        .ok_or_else(|| String::from(error::MISSING_TIME))?;
+    data[global_timer_offset..global_timer_offset + MINUTE_LENGTH_VALUE_LENGTH]
+        .copy_from_slice(&value.global_timer.to_le_bytes());
 
     write_byte(
         data,
@@ -320,6 +338,7 @@ mod tests {
             minute: 30,
             weekday: 4,
             minute_length: 2500,
+            global_timer: 123_456,
             copy_flag: true,
             copied_month: 11,
             copied_day: 24,
@@ -343,6 +362,20 @@ mod tests {
 
         assert_eq!(time_from_data(&data), Some(sample_state()));
         assert_eq!(minute_length_from_data(&data), Some(2500));
+        assert_eq!(global_timer_from_data(&data), Some(123_456));
+    }
+
+    #[test]
+    fn global_timer_preserves_the_full_unsigned_32_bit_range() {
+        let mut data = build_save_data();
+        let mut state = sample_state();
+        state.global_timer = u32::MAX;
+        set_time(&mut data, &state).unwrap();
+        assert_eq!(global_timer_from_data(&data), Some(u32::MAX));
+
+        state.global_timer = 0;
+        set_time(&mut data, &state).unwrap();
+        assert_eq!(global_timer_from_data(&data), Some(0));
     }
 
     #[test]

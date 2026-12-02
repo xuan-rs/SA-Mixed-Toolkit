@@ -9,6 +9,8 @@ use crate::core::error;
 
 const BLOCK_MARKER: &[u8] = b"BLOCK";
 const BLOCK_LENGTH: usize = 5;
+const WEATHER_TIMER_OFFSET_AFTER_MARKER: usize = 0x80;
+const WEATHER_TIMER_VALUE_LENGTH: usize = 4;
 const PREVIOUS_OFFSET_AFTER_MARKER: usize = 0xa8;
 const CURRENT_OFFSET_AFTER_MARKER: usize = 0xaa;
 const FORCED_OFFSET_AFTER_MARKER: usize = 0xac;
@@ -24,6 +26,7 @@ pub struct WeatherState {
     pub previous: u16,
     pub current: u16,
     pub forced: u16,
+    pub weather_timer: u32,
 }
 
 // Locates the first block payload that follows the `BLOCK` marker.
@@ -53,6 +56,23 @@ fn weather_at(data: &[u8], offset_after_marker: usize) -> Option<u16> {
     Some(u16::from_le_bytes(bytes))
 }
 
+// Reads the raw little-endian weather timer; its unit is unknown.
+// 读取小端天气计时器原始值；其单位无法确认。
+fn weather_timer(data: &[u8]) -> Option<u32> {
+    let offset = block_base(data)? + WEATHER_TIMER_OFFSET_AFTER_MARKER;
+    let bytes = data
+        .get(offset..offset + WEATHER_TIMER_VALUE_LENGTH)?
+        .try_into()
+        .ok()?;
+    Some(u32::from_le_bytes(bytes))
+}
+
+// Resolves the writable raw timer field in the first block.
+fn weather_timer_offset(data: &[u8]) -> Option<usize> {
+    let offset = block_base(data)? + WEATHER_TIMER_OFFSET_AFTER_MARKER;
+    (offset + WEATHER_TIMER_VALUE_LENGTH <= data.len()).then_some(offset)
+}
+
 // Weather IDs outside the known range cannot be shown by the editor.
 // 超出已知范围的值无法由编辑器展示。
 pub fn is_weather_id(value: u16) -> bool {
@@ -71,6 +91,7 @@ pub fn weather_from_data(data: &[u8]) -> Option<WeatherState> {
     let previous = weather_at(data, PREVIOUS_OFFSET_AFTER_MARKER)?;
     let current = weather_at(data, CURRENT_OFFSET_AFTER_MARKER)?;
     let forced = weather_at(data, FORCED_OFFSET_AFTER_MARKER)?;
+    let weather_timer = weather_timer(data)?;
     if !is_weather_id(previous) || !is_weather_id(current) || !is_forced_weather(forced) {
         return None;
     }
@@ -79,6 +100,7 @@ pub fn weather_from_data(data: &[u8]) -> Option<WeatherState> {
         previous,
         current,
         forced,
+        weather_timer,
     })
 }
 
@@ -125,6 +147,13 @@ pub fn set_forced_weather(data: &mut [u8], value: u16) -> Result<(), String> {
     set_weather_at(data, FORCED_OFFSET_AFTER_MARKER, value, true)
 }
 
+// Writes the raw weather timer without interpreting its unit.
+pub fn set_weather_timer(data: &mut [u8], value: u32) -> Result<(), String> {
+    let offset = weather_timer_offset(data).ok_or_else(|| String::from(error::MISSING_WEATHER))?;
+    data[offset..offset + WEATHER_TIMER_VALUE_LENGTH].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,6 +164,9 @@ mod tests {
         let base = block_base(&data).unwrap();
         data[base + FORCED_OFFSET_AFTER_MARKER..base + FORCED_OFFSET_AFTER_MARKER + 2]
             .copy_from_slice(&FORCED_WEATHER_NONE.to_le_bytes());
+        data[base + WEATHER_TIMER_OFFSET_AFTER_MARKER
+            ..base + WEATHER_TIMER_OFFSET_AFTER_MARKER + WEATHER_TIMER_VALUE_LENGTH]
+            .copy_from_slice(&123_456u32.to_le_bytes());
         data
     }
 
@@ -155,6 +187,7 @@ mod tests {
                 previous: 1,
                 current: 12,
                 forced: 19,
+                weather_timer: 123_456,
             })
         );
     }
@@ -184,6 +217,7 @@ mod tests {
                 previous: 2,
                 current: 20,
                 forced: 3,
+                weather_timer: 123_456,
             })
         );
 
@@ -192,6 +226,16 @@ mod tests {
             weather_from_data(&data).map(|weather| weather.forced),
             Some(FORCED_WEATHER_NONE)
         );
+    }
+
+    #[test]
+    fn weather_timer_setter_writes_full_u32_range() {
+        let mut data = build_save_data();
+        set_weather_timer(&mut data, u32::MAX).unwrap();
+        assert_eq!(weather_timer(&data), Some(u32::MAX));
+
+        set_weather_timer(&mut data, 0).unwrap();
+        assert_eq!(weather_timer(&data), Some(0));
     }
 
     #[test]
