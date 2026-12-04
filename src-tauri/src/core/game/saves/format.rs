@@ -40,7 +40,10 @@ pub(super) const VERSION_PC_2_00_UM: &str = "v2.0-um-exe";
 pub(super) const VERSION_PC_2_00_GERMAN: &str = "v2.0-g-exe";
 pub(super) const VERSION_PS2_1: &str = "ps2-v1";
 pub(super) const VERSION_PS2_2: &str = "ps2-v2";
+pub(super) const VERSION_MOBILE_1_06: &str = "mobile-v1.06";
+pub(super) const VERSION_PC_2_00_AUSTRIAN: &str = "v2.0-austrian";
 pub(super) const VERSION_UNKNOWN: &str = "unknown";
+pub(super) const VERSION_UNKNOWN_ZERO: &str = "unknown-zero";
 
 // Decodes save titles as UTF-8, ignoring any malformed trailing bytes.
 // 使用 UTF-8 解码存档标题，并忽略无效的尾部字节。
@@ -62,16 +65,23 @@ pub(super) fn title_bytes(raw: &[u8]) -> &[u8] {
 
 // The version is stored as a 4-byte signature at offset 0x05.
 // 存档版本以 4 字节签名形式存储在偏移 0x05 处。
-pub(super) fn version_id(raw: &[u8]) -> &'static str {
-    match raw {
-        [0x75, 0x81, 0xDA, 0x35] => VERSION_PC_1_00_UM,
-        [0x83, 0xE5, 0xF3, 0x65] => VERSION_PC_1_00_M,
-        [0x58, 0xBE, 0x6E, 0x9A] => VERSION_PC_1_01_UM,
-        [0x5E, 0x76, 0x45, 0x93] => VERSION_PC_1_01_M,
-        [0xF6, 0x8D, 0x14, 0xFD] => VERSION_PC_2_00_UM,
-        [0x22, 0xCC, 0x31, 0x5D] => VERSION_PC_2_00_GERMAN,
-        [0x4C, 0xDC, 0x1D, 0x64] => VERSION_PS2_1,
-        _ => VERSION_UNKNOWN,
+pub(super) fn version_id(raw: &[u8]) -> String {
+    let Ok(bytes) = <[u8; VERSION_LENGTH]>::try_from(raw) else {
+        return String::from(VERSION_UNKNOWN);
+    };
+    let id = u32::from_le_bytes(bytes);
+    match id {
+        0x35DA8175 => String::from(VERSION_PC_1_00_UM),
+        0x65F3E583 => String::from(VERSION_PC_1_00_M),
+        0x9A6EBE58 => String::from(VERSION_PC_1_01_UM),
+        0x9345765E => String::from(VERSION_PC_1_01_M),
+        0xFD148DF6 => String::from(VERSION_PC_2_00_UM),
+        0x5D31CC22 => String::from(VERSION_PC_2_00_GERMAN),
+        0x641DDC4C => String::from(VERSION_PS2_1),
+        0x147728C3 => String::from(VERSION_MOBILE_1_06),
+        0x8C2B1C54 => String::from(VERSION_PC_2_00_AUSTRIAN),
+        0 => String::from(VERSION_UNKNOWN_ZERO),
+        _ => format!("unknown-id:0x{id:08X}"),
     }
 }
 
@@ -86,6 +96,8 @@ pub(super) fn version_bytes(version: &str) -> Option<[u8; VERSION_LENGTH]> {
         VERSION_PC_2_00_UM | VERSION_PS2_2 => Some([0xF6, 0x8D, 0x14, 0xFD]),
         VERSION_PC_2_00_GERMAN => Some([0x22, 0xCC, 0x31, 0x5D]),
         VERSION_PS2_1 => Some([0x4C, 0xDC, 0x1D, 0x64]),
+        VERSION_MOBILE_1_06 => Some([0xC3, 0x28, 0x77, 0x14]),
+        VERSION_PC_2_00_AUSTRIAN => Some([0x54, 0x1C, 0x2B, 0x8C]),
         _ => None,
     }
 }
@@ -103,7 +115,7 @@ pub fn save_version(path: &Path) -> String {
         return String::from(VERSION_UNKNOWN);
     }
 
-    version_id(&header[VERSION_OFFSET..VERSION_OFFSET + VERSION_LENGTH]).to_string()
+    version_id(&header[VERSION_OFFSET..VERSION_OFFSET + VERSION_LENGTH])
 }
 
 // Reads the user-visible save title from the file header.
@@ -761,11 +773,17 @@ mod tests {
             VERSION_PC_2_00_GERMAN
         );
         assert_eq!(version_id(&[0x4C, 0xDC, 0x1D, 0x64]), VERSION_PS2_1);
+        assert_eq!(version_id(&[0xC3, 0x28, 0x77, 0x14]), VERSION_MOBILE_1_06);
+        assert_eq!(
+            version_id(&[0x54, 0x1C, 0x2B, 0x8C]),
+            VERSION_PC_2_00_AUSTRIAN
+        );
     }
 
     #[test]
-    fn version_id_falls_back_for_unknown_signatures() {
-        assert_eq!(version_id(&[0, 0, 0, 0]), VERSION_UNKNOWN);
+    fn version_id_reports_unknown_signatures() {
+        assert_eq!(version_id(&[0, 0, 0, 0]), VERSION_UNKNOWN_ZERO);
+        assert_eq!(version_id(&[1, 0, 0, 0]), "unknown-id:0x00000001");
         assert_eq!(version_id(&[]), VERSION_UNKNOWN);
     }
 
@@ -776,6 +794,14 @@ mod tests {
             Some([0x75, 0x81, 0xDA, 0x35])
         );
         assert_eq!(version_bytes(VERSION_PS2_2), Some([0xF6, 0x8D, 0x14, 0xFD]));
+        assert_eq!(
+            version_bytes(VERSION_MOBILE_1_06),
+            Some([0xC3, 0x28, 0x77, 0x14])
+        );
+        assert_eq!(
+            version_bytes(VERSION_PC_2_00_AUSTRIAN),
+            Some([0x54, 0x1C, 0x2B, 0x8C])
+        );
         assert_eq!(version_bytes("nope"), None);
     }
 

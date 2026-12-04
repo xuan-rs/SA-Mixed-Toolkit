@@ -5,6 +5,8 @@
     "select": "Please select",
     "select_dropdown": "Dropdown",
     "unknown_version": "Unknown version",
+    "unknown_version_zero": "Unknown (Possible Definitive Edition or Corrupted)",
+    "unknown_version_id": "Unknown version (ID: {id})",
     "sidebar_aria": "Left menu",
     "error": {
         "save_not_found": "The save does not exist...",
@@ -137,6 +139,8 @@
                     "v2_0_g_exe": "PC 2.00 German",
                     "ps2-v2": "PS2 2.00",
                     "ps2-v1": "PS2 1.00 Original",
+                    "mobile_v1_06": "Mobile v1.06+ (Android/iOS)",
+                    "v2_0_austrian": "PC 2.00 Austrian",
                     "unknown": "Unknown version"
                 },
                 "player": {

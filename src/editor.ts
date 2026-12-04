@@ -287,6 +287,7 @@ export function setupEditor(): void {
       );
     }
 
+    refreshDetectedVersionLabel();
     for (const control of controls) {
       if (control instanceof HTMLSelectElement) {
         refreshEnhancedSelect(control);
@@ -427,6 +428,7 @@ function setControlLoading(control: EditorControl): void {
     return;
   }
 
+  resetUnknownVersionOption(control);
   const placeholder = control.options[0];
   if (placeholder) {
     placeholder.textContent = t("loading");
@@ -443,6 +445,7 @@ function setControlLoadFailed(control: EditorControl): void {
     return;
   }
 
+  resetUnknownVersionOption(control);
   const placeholder = control.options[0];
   if (placeholder) {
     placeholder.textContent = t("load_failed");
@@ -459,6 +462,29 @@ function setControlValue(control: EditorControl, value: string): void {
     return;
   }
 
+  if (control.id === "save-version-input") {
+    const unknownId = value === "unknown-zero"
+      ? "0x00000000"
+      : /^unknown-id:(0x[0-9A-F]{8})$/.exec(value)?.[1];
+    if (unknownId) {
+      control.dataset.detectedVersionId = unknownId;
+      const unknownOption = control.querySelector<HTMLOptionElement>('option[value="unknown"]');
+      if (unknownOption) {
+        unknownOption.hidden = false;
+        refreshDetectedVersionLabel();
+      }
+      control.value = "unknown";
+      refreshEnhancedSelect(control);
+      return;
+    }
+
+    resetUnknownVersionOption(control);
+    const unknownOption = control.querySelector<HTMLOptionElement>('option[value="unknown"]');
+    if (unknownOption && value === "unknown") {
+      unknownOption.hidden = false;
+    }
+  }
+
   const placeholder = control.options[0];
   control.value = value;
   if (!control.value && placeholder) {
@@ -470,6 +496,32 @@ function setControlValue(control: EditorControl, value: string): void {
   }
 
   refreshEnhancedSelect(control);
+}
+
+function resetUnknownVersionOption(control: HTMLSelectElement): void {
+  if (control.id !== "save-version-input") {
+    return;
+  }
+
+  delete control.dataset.detectedVersionId;
+  const unknownOption = control.querySelector<HTMLOptionElement>('option[value="unknown"]');
+  if (unknownOption) {
+    unknownOption.textContent = t("unknown_version");
+    unknownOption.hidden = true;
+  }
+}
+
+function refreshDetectedVersionLabel(): void {
+  const control = document.querySelector<HTMLSelectElement>("#save-version-input");
+  const unknownId = control?.dataset.detectedVersionId;
+  const unknownOption = control?.querySelector<HTMLOptionElement>('option[value="unknown"]');
+  if (!unknownId || !unknownOption) {
+    return;
+  }
+
+  unknownOption.textContent = unknownId === "0x00000000"
+    ? t("unknown_version_zero")
+    : t("unknown_version_id", { id: unknownId });
 }
 
 function setStatLoading(field: StatField): void {

@@ -5,6 +5,8 @@
     "select": "कृपया चुनें",
     "select_dropdown": "ड्रॉपडाउन",
     "unknown_version": "अज्ञात संस्करण",
+    "unknown_version_zero": "अज्ञात (संभवतः Definitive Edition या दूषित)",
+    "unknown_version_id": "अज्ञात संस्करण (ID: {id})",
     "sidebar_aria": "बायाँ मेन्यू",
     "error": {
         "save_not_found": "सेव मौजूद नहीं है...",
@@ -137,6 +139,8 @@
                     "v2_0_g_exe": "PC 2.00 जर्मन संस्करण",
                     "ps2-v2": "PS2 2.00",
                     "ps2-v1": "PS2 1.00 मूल",
+                    "mobile_v1_06": "मोबाइल v1.06+ (Android/iOS)",
+                    "v2_0_austrian": "PC 2.00 ऑस्ट्रियाई",
                     "unknown": "अज्ञात संस्करण"
                 },
                 "player": {

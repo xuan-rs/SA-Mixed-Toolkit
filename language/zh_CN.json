@@ -5,6 +5,8 @@
     "select": "请选择",
     "select_dropdown": "下拉选择",
     "unknown_version": "未知版本",
+    "unknown_version_zero": "未知版本（可能为 Definitive Edition 或存档损坏）",
+    "unknown_version_id": "未知版本（ID：{id}）",
     "sidebar_aria": "左侧菜单",
     "error": {
         "save_not_found": "存档不存在...",
@@ -137,6 +139,8 @@
                     "v2_0_g_exe": "PC 2.00 德语版",
                     "ps2-v2": "PS2 2.00",
                     "ps2-v1": "PS2 1.00 原版",
+                    "mobile_v1_06": "移动版 v1.06+（Android/iOS）",
+                    "v2_0_austrian": "PC 2.00 奥地利版",
                     "unknown": "未知版本"
                 },
                 "player": {
