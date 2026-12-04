@@ -49,6 +49,7 @@ pub const MISSING_MAX_CHAOS: &str = "error.missing_max_chaos";
 pub const MISSING_CAR_THEFT_HELP_SHOWN: &str = "error.missing_car_theft_help_shown";
 pub const MISSING_TAXI_NITRO: &str = "error.missing_taxi_nitro";
 pub const MISSING_PROSTITUTE_PAYS_PLAYER: &str = "error.missing_prostitute_pays_player";
+pub const MISSING_RIOT_MODE: &str = "error.missing_riot_mode";
 pub const MISSING_POSITION: &str = "error.missing_position";
 pub const INVALID_POSITION: &str = "error.invalid_position";
 pub const MISSING_GERMAN_VERSION_FLAG: &str = "error.missing_german_version_flag";

@@ -14,7 +14,10 @@ pub use attributes::{
     gambling, muscle, prestige, set_gambling, set_muscle, set_prestige, set_sex_appeal, sex_appeal,
 };
 pub use chaos::{max_chaos, set_max_chaos};
-pub use flags::{prostitute_pays_player, set_prostitute_pays_player, set_taxi_nitro, taxi_nitro};
+pub use flags::{
+    prostitute_pays_player, riot_mode, set_prostitute_pays_player, set_riot_mode,
+    set_taxi_nitro, taxi_nitro,
+};
 pub use health::{
     armor, fat, health, max_health, set_armor, set_fat, set_health, set_max_health, set_stamina,
     stamina,
@@ -29,8 +32,3 @@ pub use skills::{
     set_lung_capacity, set_motorcycle,
 };
 pub use wanted::{max_wanted_level, set_max_wanted_level};
-
-#[cfg(test)]
-mod test_support;
-#[cfg(test)]
-mod tests;

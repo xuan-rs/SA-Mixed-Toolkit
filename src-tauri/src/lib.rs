@@ -21,7 +21,8 @@ use commands::stats::{
     get_displayed_wealth, get_driving, get_fat, get_flying, get_gambling, get_health,
     get_car_theft_help_shown, get_lung_capacity, get_max_chaos, get_max_health,
     get_max_wanted_level, get_motorcycle, get_muscle, get_prestige,
-    get_prostitute_pays_player, get_sex_appeal, get_stamina, get_taxi_nitro, get_wealth,
+    get_prostitute_pays_player, get_riot_mode, get_sex_appeal, get_stamina, get_taxi_nitro,
+    get_wealth,
 };
 use commands::time::get_time_state;
 use commands::world::{get_cheated, get_times_cheated, get_weather};
@@ -56,6 +57,7 @@ pub fn run() {
             get_car_theft_help_shown,
             get_taxi_nitro,
             get_prostitute_pays_player,
+            get_riot_mode,
             get_health,
             get_max_health,
             get_armor,

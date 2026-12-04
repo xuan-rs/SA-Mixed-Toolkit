@@ -159,6 +159,7 @@ pub fn save_modify_apply(
     save_car_theft_help_shown: bool,
     save_taxi_nitro: bool,
     save_prostitute_pays_player: bool,
+    save_riot_mode: bool,
     save_times_cheated: u32,
     target_slot: i8,
 ) -> String {
@@ -186,6 +187,7 @@ pub fn save_modify_apply(
         car_theft_help_shown: Some(save_car_theft_help_shown),
         taxi_nitro: Some(save_taxi_nitro),
         prostitute_pays_player: Some(save_prostitute_pays_player),
+        riot_mode: Some(save_riot_mode),
         prestige: Some(save_prestige),
         muscle: Some(save_muscle),
         max_health: Some(save_max_health),

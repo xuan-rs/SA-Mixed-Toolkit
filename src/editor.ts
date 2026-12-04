@@ -205,6 +205,8 @@ let currentPosition: PositionCoordinates | null = null;
 let currentPositionState: LoadState = "loading";
 let germanVersionFlagInput: HTMLInputElement | null = null;
 let germanVersionFlagState: LoadState = "loading";
+let riotModeInput: HTMLInputElement | null = null;
+let riotModeState: LoadState = "loading";
 let tickTimeInput: HTMLInputElement | null = null;
 let tickTimeState: LoadState = "loading";
 let missionPackInput: HTMLInputElement | null = null;
@@ -271,6 +273,7 @@ export function setupEditor(): void {
   setupOptionRows();
   setupTimeControls();
   setupSaveDataControls();
+  setupRiotModeControl();
   setupWorldControls();
   setupPromptBoxControl();
   setupPlayerFlagControls();
@@ -1195,6 +1198,15 @@ function setupPromptBoxControl(): void {
   );
 }
 
+function setRiotModeState(value: boolean | null, state: LoadState): void {
+  riotModeState = state;
+  setBooleanOptionInput(riotModeInput, value, state);
+}
+
+function setupRiotModeControl(): void {
+  riotModeInput = document.querySelector<HTMLInputElement>("#riot-mode-input");
+}
+
 function setTaxiNitroState(value: boolean | null, state: LoadState): void {
   taxiNitroState = state;
   setBooleanOptionInput(taxiNitroInput, value, state);
@@ -1585,6 +1597,7 @@ export async function showEditor(): Promise<void> {
   setCarTheftHelpShownState(null, "loading");
   setTaxiNitroState(null, "loading");
   setProstitutePaysPlayerState(null, "loading");
+  setRiotModeState(null, "loading");
   setGermanVersionFlagState(null, "loading");
   setTickTimeState(null, "loading");
   setMissionPackState(null, "loading");
@@ -1766,6 +1779,27 @@ export async function showEditor(): Promise<void> {
         console.error("Failed to call get_german_version_flag:", error);
         if (currentRequest === requestId) {
           setGermanVersionFlagState(null, "failed");
+        }
+      }
+    })(),
+  );
+
+  requests.push(
+    (async () => {
+      try {
+        const value = await invoke<boolean | null>("get_riot_mode");
+        if (currentRequest !== requestId) {
+          return;
+        }
+        if (typeof value !== "boolean") {
+          throw new Error("Invalid get_riot_mode value");
+        }
+
+        setRiotModeState(value, "ready");
+      } catch (error) {
+        console.error("Failed to call get_riot_mode:", error);
+        if (currentRequest === requestId) {
+          setRiotModeState(null, "failed");
         }
       }
     })(),
@@ -2162,6 +2196,7 @@ async function openSlotWindow(
     query.set("saveForcedWeather", String(weatherForced));
     query.set("saveWeatherTimer", String(weatherTimerValue));
     query.set("saveGermanVersionFlag", String(germanVersionFlag));
+    query.set("saveRiotMode", riotModeInput?.checked ? "1" : "0");
     query.set("saveTickTime", String(tickTime));
     query.set("saveMissionPack", String(missionPack));
     query.set("saveGameSpeed", String(gameSpeed));
@@ -2348,6 +2383,15 @@ async function saveEditor(): Promise<void> {
     showEditorStatus(
       t("save.modify.modify_save.field_load_failed", {
         field: t("save.modify.modify_save.player.prostitute_pays_player"),
+      }),
+      "error",
+    );
+    return;
+  }
+  if (riotModeState !== "ready" || !riotModeInput) {
+    showEditorStatus(
+      t("save.modify.modify_save.field_load_failed", {
+        field: t("save.modify.modify_save.save_data.riot_mode"),
       }),
       "error",
     );

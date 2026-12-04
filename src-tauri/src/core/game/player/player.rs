@@ -11,6 +11,7 @@ pub(super) const ISLAND_ID_OFFSET_AFTER_MARKER: usize = 0x006C;
 pub(super) const INTERIOR_ID_OFFSET_AFTER_MARKER: usize = 0x00C4;
 pub(super) const MAX_WANTED_LEVEL_OFFSET_AFTER_MARKER: usize = 0x00E4;
 pub(super) const MAX_CHAOS_OFFSET_AFTER_MARKER: usize = 0x00E8;
+pub(super) const RIOT_MODE_OFFSET_AFTER_MARKER: usize = 0x00E0;
 pub(super) const CAR_THEFT_HELP_SHOWN_OFFSET_AFTER_MARKER: usize = 0x0134;
 pub(super) const TAXI_NITRO_OFFSET_AFTER_MARKER: usize = 0x0135;
 pub(super) const PROSTITUTE_PAYS_PLAYER_OFFSET_AFTER_MARKER: usize = 0x0136;

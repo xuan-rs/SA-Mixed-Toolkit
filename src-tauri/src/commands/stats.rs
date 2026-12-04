@@ -67,6 +67,12 @@ pub fn get_prostitute_pays_player() -> Option<bool> {
 }
 
 #[tauri::command]
+pub fn get_riot_mode() -> Option<bool> {
+    let save_path = current_save_path()?;
+    stats::riot_mode(Path::new(&save_path))
+}
+
+#[tauri::command]
 pub fn get_health() -> Option<u32> {
     let save_path = current_save_path()?;
     stats::health(Path::new(&save_path))

@@ -99,6 +99,7 @@ const saveWeatherTimer = Number(params.get("saveWeatherTimer") ?? "NaN");
 const saveGermanVersionFlag = Number(
   params.get("saveGermanVersionFlag") ?? "NaN",
 );
+const saveRiotMode = params.get("saveRiotMode") === "1";
 const saveTickTime = Number(params.get("saveTickTime") ?? "NaN");
 const saveMissionPack = Number(params.get("saveMissionPack") ?? "NaN");
 const saveGameSpeed = Number(params.get("saveGameSpeed") ?? "NaN");
@@ -255,6 +256,7 @@ async function applySlot(targetSlot: number): Promise<void> {
               saveForcedWeather,
               saveWeatherTimer,
               saveGermanVersionFlag,
+              saveRiotMode,
               saveTickTime,
               saveMissionPack,
               saveGameSpeed,

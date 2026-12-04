@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::player::{
     LOCATION_BLOCK_INDEX, PROSTITUTE_PAYS_PLAYER_OFFSET_AFTER_MARKER,
-    TAXI_NITRO_OFFSET_AFTER_MARKER, block_byte_offset,
+    RIOT_MODE_OFFSET_AFTER_MARKER, TAXI_NITRO_OFFSET_AFTER_MARKER, block_byte_offset,
 };
 use crate::core::error;
 
@@ -47,5 +47,18 @@ pub fn set_prostitute_pays_player(data: &mut [u8], value: bool) -> Result<(), St
         PROSTITUTE_PAYS_PLAYER_OFFSET_AFTER_MARKER,
         value,
         error::MISSING_PROSTITUTE_PAYS_PLAYER,
+    )
+}
+
+pub fn riot_mode(path: &Path) -> Option<bool> {
+    read_flag(path, RIOT_MODE_OFFSET_AFTER_MARKER)
+}
+
+pub fn set_riot_mode(data: &mut [u8], value: bool) -> Result<(), String> {
+    write_flag(
+        data,
+        RIOT_MODE_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_RIOT_MODE,
     )
 }

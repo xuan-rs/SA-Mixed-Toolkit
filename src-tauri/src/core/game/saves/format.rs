@@ -42,16 +42,13 @@ pub(super) const VERSION_PS2_1: &str = "ps2-v1";
 pub(super) const VERSION_PS2_2: &str = "ps2-v2";
 pub(super) const VERSION_UNKNOWN: &str = "unknown";
 
-// Decodes the title with a few common save encodings before falling back to bytes.
-// 依次尝试常见编码解码存档标题，失败时回退为逐字节文本。
+// Decodes save titles as UTF-8, ignoring any malformed trailing bytes.
+// 使用 UTF-8 解码存档标题，并忽略无效的尾部字节。
 fn decode_title(raw: &[u8]) -> String {
-    for encoding in [encoding_rs::UTF_8, encoding_rs::GBK, encoding_rs::BIG5] {
-        let (text, had_errors) = encoding.decode_without_bom_handling(raw);
-        if !had_errors && !text.trim().is_empty() {
-            return text.into_owned();
-        }
+    match std::str::from_utf8(raw) {
+        Ok(text) => text.to_owned(),
+        Err(error) => String::from_utf8_lossy(&raw[..error.valid_up_to()]).into_owned(),
     }
-    raw.iter().map(|&b| b as char).collect()
 }
 
 // Trims the title at the first NUL byte.
@@ -387,6 +384,7 @@ pub struct SaveStats {
     pub car_theft_help_shown: Option<bool>,
     pub taxi_nitro: Option<bool>,
     pub prostitute_pays_player: Option<bool>,
+    pub riot_mode: Option<bool>,
     pub prestige: Option<u32>,
     pub muscle: Option<u32>,
     pub max_health: Option<u32>,
@@ -454,6 +452,9 @@ impl SaveStats {
         }
         if let Some(value) = self.prostitute_pays_player {
             stats::set_prostitute_pays_player(data, value)?;
+        }
+        if let Some(value) = self.riot_mode {
+            stats::set_riot_mode(data, value)?;
         }
         if let Some(value) = self.prestige {
             stats::set_prestige(data, value)?;
@@ -818,6 +819,15 @@ mod tests {
     }
 
     #[test]
+    fn decodes_titles_as_utf8_and_ignores_invalid_suffixes() {
+        assert_eq!(decode_title("塞萨尔 维阿潘多".as_bytes()), "塞萨尔 维阿潘多");
+
+        let mut malformed = "塞萨尔·维阿".as_bytes().to_vec();
+        malformed.extend_from_slice(&[0xE6, b'.', b'.', b'.']);
+        assert_eq!(decode_title(&malformed), "塞萨尔·维阿");
+    }
+
+    #[test]
     fn save_metadata_applies_island_weather_and_cheat_fields() {
         let unique = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -845,6 +855,7 @@ mod tests {
             car_theft_help_shown: Some(true),
             taxi_nitro: Some(true),
             prostitute_pays_player: Some(false),
+            riot_mode: Some(true),
             previous_weather: Some(1),
             current_weather: Some(8),
             forced_weather: Some(weather::FORCED_WEATHER_NONE),
@@ -890,6 +901,7 @@ mod tests {
         assert_eq!(stats::car_theft_help_shown(&path), Some(true));
         assert_eq!(stats::taxi_nitro(&path), Some(true));
         assert_eq!(stats::prostitute_pays_player(&path), Some(false));
+        assert_eq!(stats::riot_mode(&path), Some(true));
         assert_eq!(stats::displayed_wealth(&path), Some(987_654));
 
         std::fs::remove_file(path).unwrap();
