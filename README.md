@@ -8,7 +8,7 @@ A hybrid toolkit for GTA: San Andreas.
 - Save game editing
 - Multi-language support: zh-CN / en-US / es-ES / hi-IN
 - [Beautiful UI](docs/images/ui_example.png) with light/dark modes and custom colors
-- Lightweight footprint (Tauri)
+- Lightweight footprint (5MB-, use Tauri)
 
 ## Platform Support
 
