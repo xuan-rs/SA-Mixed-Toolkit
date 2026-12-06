@@ -35,6 +35,55 @@ const MAX_WANTED_LEVEL = 4_294_967_295;
 const MAX_CHAOS = 4_294_967_295;
 const MAX_FRAME_COUNTER = 4_294_967_295;
 const MAX_INTERIOR_ID = 4_294_967_295;
+const SAVE_DATA_FIELDS = [
+  {
+    key: "OriginalInteriorColor",
+    selector: "#original-interior-color-input",
+    command: "get_original_interior_color",
+    labelKey: "save.modify.modify_save.save_data.original_interior_color",
+    max: 4_294_967_295,
+  },
+  {
+    key: "InteriorColorFlag",
+    selector: "#interior-color-flag-input",
+    command: "get_interior_color_flag",
+    labelKey: "save.modify.modify_save.save_data.interior_color_flag",
+    max: 255,
+  },
+  {
+    key: "ChangedInteriorColor",
+    selector: "#changed-interior-color-input",
+    command: "get_changed_interior_color",
+    labelKey: "save.modify.modify_save.save_data.changed_interior_color",
+    max: 4_294_967_295,
+  },
+  {
+    key: "CensorshipFlag",
+    selector: "#censorship-flag-input",
+    command: "get_censorship_flag",
+    labelKey: "save.modify.modify_save.save_data.censorship_flag",
+    max: 255,
+  },
+  {
+    key: "MovieCameraHelp",
+    selector: "#movie-camera-help-input",
+    command: "get_movie_camera_help",
+    labelKey: "save.modify.modify_save.save_data.movie_camera_help",
+    max: 255,
+  },
+] as const;
+type SaveDataFieldKey = (typeof SAVE_DATA_FIELDS)[number]["key"];
+interface SaveDataFieldState {
+  input: HTMLInputElement | null;
+  state: LoadState;
+}
+const saveDataFieldStates: Record<SaveDataFieldKey, SaveDataFieldState> = {
+  OriginalInteriorColor: { input: null, state: "loading" },
+  InteriorColorFlag: { input: null, state: "loading" },
+  ChangedInteriorColor: { input: null, state: "loading" },
+  CensorshipFlag: { input: null, state: "loading" },
+  MovieCameraHelp: { input: null, state: "loading" },
+};
 const VEHICLE_CAMERA_VIEW_KEYS = [
   "bumper",
   "close",
@@ -623,6 +672,15 @@ function setupTimeControls(): void {
 }
 
 function setupSaveDataControls(): void {
+  for (const field of SAVE_DATA_FIELDS) {
+    const state = saveDataFieldStates[field.key];
+    state.input = document.querySelector<HTMLInputElement>(field.selector);
+    if (state.input) {
+      state.input.min = "0";
+      state.input.max = String(field.max);
+      state.input.step = "1";
+    }
+  }
   germanVersionFlagInput = document.querySelector<HTMLInputElement>(
     "#german-version-flag-input",
   );
@@ -714,6 +772,45 @@ function readGermanVersionFlagInput(): number | null {
     return null;
   }
   return germanVersionFlagInput.checked ? 1 : 0;
+}
+
+function setSaveDataFieldState(
+  key: SaveDataFieldKey,
+  value: number | null,
+  state: LoadState,
+): void {
+  const fieldState = saveDataFieldStates[key];
+  fieldState.state = state;
+  if (!fieldState.input) {
+    return;
+  }
+
+  fieldState.input.disabled = state !== "ready";
+  if (state === "ready" && value !== null) {
+    fieldState.input.value = String(value);
+    fieldState.input.placeholder = "";
+  } else {
+    fieldState.input.value = "";
+    fieldState.input.placeholder = t(state === "failed" ? "load_failed" : "loading");
+  }
+}
+
+function isSaveDataFieldValue(value: unknown, max: number): value is number {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= max;
+}
+
+function readSaveDataFieldValue(key: SaveDataFieldKey): number | null {
+  const fieldState = saveDataFieldStates[key];
+  const definition = SAVE_DATA_FIELDS.find((field) => field.key === key);
+  const value = fieldState.input?.valueAsNumber;
+  return fieldState.state === "ready" &&
+      definition &&
+      isSaveDataFieldValue(value, definition.max)
+    ? value
+    : null;
 }
 
 function setTickTimeState(value: number | null, state: LoadState): void {
@@ -1651,6 +1748,9 @@ export async function showEditor(): Promise<void> {
   setProstitutePaysPlayerState(null, "loading");
   setRiotModeState(null, "loading");
   setGermanVersionFlagState(null, "loading");
+  for (const field of SAVE_DATA_FIELDS) {
+    setSaveDataFieldState(field.key, null, "loading");
+  }
   setTickTimeState(null, "loading");
   setMissionPackState(null, "loading");
   setGameSpeedState(null, "loading");
@@ -1835,6 +1935,29 @@ export async function showEditor(): Promise<void> {
       }
     })(),
   );
+
+  for (const field of SAVE_DATA_FIELDS) {
+    requests.push(
+      (async () => {
+        try {
+          const value = await invoke<number | null>(field.command);
+          if (currentRequest !== requestId) {
+            return;
+          }
+          if (!isSaveDataFieldValue(value, field.max)) {
+            throw new Error(`Invalid ${field.command} value`);
+          }
+
+          setSaveDataFieldState(field.key, value, "ready");
+        } catch (error) {
+          console.error(`Failed to call ${field.command}:`, error);
+          if (currentRequest === requestId) {
+            setSaveDataFieldState(field.key, null, "failed");
+          }
+        }
+      })(),
+    );
+  }
 
   requests.push(
     (async () => {
@@ -2146,6 +2269,7 @@ async function openSlotWindow(
   saveVersion: string,
   weatherTimerValue: number,
   germanVersionFlag: number,
+  saveDataValues: readonly number[],
   tickTime: number,
   missionPack: number,
   gameSpeed: number,
@@ -2248,6 +2372,9 @@ async function openSlotWindow(
     query.set("saveForcedWeather", String(weatherForced));
     query.set("saveWeatherTimer", String(weatherTimerValue));
     query.set("saveGermanVersionFlag", String(germanVersionFlag));
+    SAVE_DATA_FIELDS.forEach((field, index) => {
+      query.set(`save${field.key}`, String(saveDataValues[index]));
+    });
     query.set("saveRiotMode", riotModeInput?.checked ? "1" : "0");
     query.set("saveTickTime", String(tickTime));
     query.set("saveMissionPack", String(missionPack));
@@ -2351,6 +2478,30 @@ async function saveEditor(): Promise<void> {
       "error",
     );
     return;
+  }
+  const saveDataValues: number[] = [];
+  for (const field of SAVE_DATA_FIELDS) {
+    if (saveDataFieldStates[field.key].state !== "ready") {
+      showEditorStatus(
+        t("save.modify.modify_save.field_load_failed", {
+          field: t(field.labelKey),
+        }),
+        "error",
+      );
+      return;
+    }
+
+    const value = readSaveDataFieldValue(field.key);
+    if (value === null) {
+      showEditorStatus(
+        t("save.modify.modify_save.save_data.raw_value_invalid", {
+          field: t(field.labelKey),
+        }),
+        "error",
+      );
+      return;
+    }
+    saveDataValues.push(value);
   }
   const tickTime = readTickTimeInput();
   if (tickTimeState !== "ready" || tickTime === null) {
@@ -2467,6 +2618,7 @@ async function saveEditor(): Promise<void> {
     saveVersion,
     weatherTimerValue,
     germanVersionFlag,
+    saveDataValues,
     tickTime,
     missionPack,
     gameSpeed,

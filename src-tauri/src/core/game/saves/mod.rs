@@ -6,8 +6,10 @@ mod slots;
 mod transfer;
 
 pub use format::{
-    SaveStats, frame_counter, game_speed, german_version_flag, mission_pack, save_title,
-    on_foot_camera_view, save_version, tick_time, vehicle_camera_view,
+    SaveStats, changed_interior_color, censorship_flag, frame_counter, game_speed,
+    german_version_flag, interior_color_flag, mission_pack, movie_camera_help,
+    on_foot_camera_view, original_interior_color, save_title, save_version, tick_time,
+    vehicle_camera_view,
 };
 pub use slots::{SaveEntry, get_save_path, get_save_slots, get_saves_name};
 pub use transfer::{copy_save, delete_save, move_save, save_to_slot};

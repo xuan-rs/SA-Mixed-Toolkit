@@ -31,6 +31,11 @@ const VEHICLE_CAMERA_VIEW_LENGTH: usize = 4;
 const ON_FOOT_CAMERA_VIEW_OFFSET_AFTER_MARKER: usize = 0x00c0;
 const ON_FOOT_CAMERA_VIEW_LENGTH: usize = 4;
 const GERMAN_VERSION_FLAG_OFFSET_AFTER_MARKER: usize = 0x00ed;
+const ORIGINAL_INTERIOR_COLOR_OFFSET_AFTER_MARKER: usize = 0x00cc;
+const INTERIOR_COLOR_FLAG_OFFSET_AFTER_MARKER: usize = 0x00d0;
+const CHANGED_INTERIOR_COLOR_OFFSET_AFTER_MARKER: usize = 0x00d8;
+const CENSORSHIP_FLAG_OFFSET_AFTER_MARKER: usize = 0x00ee;
+const MOVIE_CAMERA_HELP_OFFSET_AFTER_MARKER: usize = 0x011c;
 
 pub(super) const VERSION_PC_1_00_UM: &str = "v1.0-um-exe";
 pub(super) const VERSION_PC_1_00_M: &str = "v1.0-m-exe";
@@ -146,6 +151,123 @@ fn german_version_flag_offset(data: &[u8]) -> Option<usize> {
         .checked_add(BLOCK_LENGTH)?
         .checked_add(GERMAN_VERSION_FLAG_OFFSET_AFTER_MARKER)?;
     (offset < data.len()).then_some(offset)
+}
+
+fn block_field_offset(data: &[u8], relative_offset: usize, length: usize) -> Option<usize> {
+    let block_offset = data
+        .windows(BLOCK_MARKER.len())
+        .position(|window| window == BLOCK_MARKER)?;
+    let offset = block_offset
+        .checked_add(BLOCK_LENGTH)?
+        .checked_add(relative_offset)?;
+    offset
+        .checked_add(length)
+        .filter(|&end| end <= data.len())
+        .map(|_| offset)
+}
+
+fn block_u32(data: &[u8], relative_offset: usize) -> Option<u32> {
+    let offset = block_field_offset(data, relative_offset, 4)?;
+    Some(u32::from_le_bytes(data.get(offset..offset + 4)?.try_into().ok()?))
+}
+
+fn set_block_u32(
+    data: &mut [u8],
+    relative_offset: usize,
+    value: u32,
+    missing_error: &str,
+) -> Result<(), String> {
+    let offset = block_field_offset(data, relative_offset, 4)
+        .ok_or_else(|| String::from(missing_error))?;
+    data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    Ok(())
+}
+
+fn block_u8(data: &[u8], relative_offset: usize) -> Option<u8> {
+    let offset = block_field_offset(data, relative_offset, 1)?;
+    data.get(offset).copied()
+}
+
+fn set_block_u8(
+    data: &mut [u8],
+    relative_offset: usize,
+    value: u8,
+    missing_error: &str,
+) -> Result<(), String> {
+    let offset = block_field_offset(data, relative_offset, 1)
+        .ok_or_else(|| String::from(missing_error))?;
+    data[offset] = value;
+    Ok(())
+}
+
+pub fn original_interior_color(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    block_u32(&data, ORIGINAL_INTERIOR_COLOR_OFFSET_AFTER_MARKER)
+}
+
+pub(super) fn set_original_interior_color(data: &mut [u8], value: u32) -> Result<(), String> {
+    set_block_u32(
+        data,
+        ORIGINAL_INTERIOR_COLOR_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_ORIGINAL_INTERIOR_COLOR,
+    )
+}
+
+pub fn interior_color_flag(path: &Path) -> Option<u8> {
+    let data = std::fs::read(path).ok()?;
+    block_u8(&data, INTERIOR_COLOR_FLAG_OFFSET_AFTER_MARKER)
+}
+
+pub(super) fn set_interior_color_flag(data: &mut [u8], value: u8) -> Result<(), String> {
+    set_block_u8(
+        data,
+        INTERIOR_COLOR_FLAG_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_INTERIOR_COLOR_FLAG,
+    )
+}
+
+pub fn changed_interior_color(path: &Path) -> Option<u32> {
+    let data = std::fs::read(path).ok()?;
+    block_u32(&data, CHANGED_INTERIOR_COLOR_OFFSET_AFTER_MARKER)
+}
+
+pub(super) fn set_changed_interior_color(data: &mut [u8], value: u32) -> Result<(), String> {
+    set_block_u32(
+        data,
+        CHANGED_INTERIOR_COLOR_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_CHANGED_INTERIOR_COLOR,
+    )
+}
+
+pub fn censorship_flag(path: &Path) -> Option<u8> {
+    let data = std::fs::read(path).ok()?;
+    block_u8(&data, CENSORSHIP_FLAG_OFFSET_AFTER_MARKER)
+}
+
+pub(super) fn set_censorship_flag(data: &mut [u8], value: u8) -> Result<(), String> {
+    set_block_u8(
+        data,
+        CENSORSHIP_FLAG_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_CENSORSHIP_FLAG,
+    )
+}
+
+pub fn movie_camera_help(path: &Path) -> Option<u8> {
+    let data = std::fs::read(path).ok()?;
+    block_u8(&data, MOVIE_CAMERA_HELP_OFFSET_AFTER_MARKER)
+}
+
+pub(super) fn set_movie_camera_help(data: &mut [u8], value: u8) -> Result<(), String> {
+    set_block_u8(
+        data,
+        MOVIE_CAMERA_HELP_OFFSET_AFTER_MARKER,
+        value,
+        error::MISSING_MOVIE_CAMERA_HELP,
+    )
 }
 
 fn mission_pack_offset(data: &[u8]) -> Option<usize> {
@@ -421,6 +543,11 @@ pub struct SaveStats {
     pub forced_weather: Option<u16>,
     pub weather_timer: Option<u32>,
     pub german_version_flag: Option<u8>,
+    pub original_interior_color: Option<u32>,
+    pub interior_color_flag: Option<u8>,
+    pub changed_interior_color: Option<u32>,
+    pub censorship_flag: Option<u8>,
+    pub movie_camera_help: Option<u8>,
     pub mission_pack: Option<u8>,
     pub game_speed: Option<f32>,
     pub frame_counter: Option<u32>,
@@ -539,6 +666,21 @@ impl SaveStats {
         }
         if let Some(value) = self.german_version_flag {
             set_german_version_flag(data, value)?;
+        }
+        if let Some(value) = self.original_interior_color {
+            set_original_interior_color(data, value)?;
+        }
+        if let Some(value) = self.interior_color_flag {
+            set_interior_color_flag(data, value)?;
+        }
+        if let Some(value) = self.changed_interior_color {
+            set_changed_interior_color(data, value)?;
+        }
+        if let Some(value) = self.censorship_flag {
+            set_censorship_flag(data, value)?;
+        }
+        if let Some(value) = self.movie_camera_help {
+            set_movie_camera_help(data, value)?;
         }
         if let Some(value) = self.mission_pack {
             set_mission_pack(data, value)?;
@@ -887,6 +1029,11 @@ mod tests {
             forced_weather: Some(weather::FORCED_WEATHER_NONE),
             weather_timer: Some(u32::MAX),
             german_version_flag: Some(1),
+            original_interior_color: Some(u32::MAX),
+            interior_color_flag: Some(2),
+            changed_interior_color: Some(24),
+            censorship_flag: Some(1),
+            movie_camera_help: Some(5),
             mission_pack: Some(17),
             game_speed: Some(1.5),
             frame_counter: Some(u32::MAX),
@@ -913,6 +1060,11 @@ mod tests {
         assert_eq!(cheat::cheated_from_data(&data), Some(true));
         assert_eq!(cheat::times_cheated_from_data(&data), Some(123_456));
         assert_eq!(german_version_flag(&path), Some(1));
+        assert_eq!(original_interior_color(&path), Some(u32::MAX));
+        assert_eq!(interior_color_flag(&path), Some(2));
+        assert_eq!(changed_interior_color(&path), Some(24));
+        assert_eq!(censorship_flag(&path), Some(1));
+        assert_eq!(movie_camera_help(&path), Some(5));
         assert_eq!(mission_pack(&path), Some(17));
         assert_eq!(game_speed(&path), Some(1.5));
         assert_eq!(frame_counter(&path), Some(u32::MAX));

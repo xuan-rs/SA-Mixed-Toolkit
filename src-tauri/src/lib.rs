@@ -11,8 +11,10 @@ use commands::config::{
 };
 use commands::language::{get_language_settings, get_system_language, set_language_settings};
 use commands::saves::{
-    copy_save, delete_save, get_frame_counter, get_game_speed, get_german_version_flag,
-    get_mission_pack, get_on_foot_camera_view, get_save_slots, get_saves_name, get_tick_time,
+    copy_save, delete_save, get_censorship_flag, get_changed_interior_color, get_frame_counter,
+    get_game_speed, get_german_version_flag, get_interior_color_flag,
+    get_movie_camera_help, get_mission_pack, get_on_foot_camera_view,
+    get_original_interior_color, get_save_slots, get_saves_name, get_tick_time,
     get_vehicle_camera_view, move_save, save_modify, save_modify_apply, save_modify_now_name,
     save_modify_now_version,
 };
@@ -37,6 +39,11 @@ pub fn run() {
             save_modify_now_name,
             save_modify_now_version,
             get_german_version_flag,
+            get_original_interior_color,
+            get_interior_color_flag,
+            get_changed_interior_color,
+            get_censorship_flag,
+            get_movie_camera_help,
             get_mission_pack,
             get_game_speed,
             get_frame_counter,

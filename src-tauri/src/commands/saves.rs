@@ -75,6 +75,36 @@ pub fn get_german_version_flag() -> Option<u8> {
 }
 
 #[tauri::command]
+pub fn get_original_interior_color() -> Option<u32> {
+    let save_path = current_save_path()?;
+    core::game::saves::original_interior_color(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_interior_color_flag() -> Option<u8> {
+    let save_path = current_save_path()?;
+    core::game::saves::interior_color_flag(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_changed_interior_color() -> Option<u32> {
+    let save_path = current_save_path()?;
+    core::game::saves::changed_interior_color(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_censorship_flag() -> Option<u8> {
+    let save_path = current_save_path()?;
+    core::game::saves::censorship_flag(Path::new(&save_path))
+}
+
+#[tauri::command]
+pub fn get_movie_camera_help() -> Option<u8> {
+    let save_path = current_save_path()?;
+    core::game::saves::movie_camera_help(Path::new(&save_path))
+}
+
+#[tauri::command]
 pub fn get_mission_pack() -> Option<u8> {
     let save_path = current_save_path()?;
     core::game::saves::mission_pack(Path::new(&save_path))
@@ -149,6 +179,11 @@ pub fn save_modify_apply(
     save_forced_weather: u16,
     save_weather_timer: u32,
     save_german_version_flag: u8,
+    save_original_interior_color: u32,
+    save_interior_color_flag: u8,
+    save_changed_interior_color: u32,
+    save_censorship_flag: u8,
+    save_movie_camera_help: u8,
     save_mission_pack: u8,
     save_game_speed: f32,
     save_frame_counter: u32,
@@ -212,6 +247,11 @@ pub fn save_modify_apply(
         forced_weather: Some(save_forced_weather),
         weather_timer: Some(save_weather_timer),
         german_version_flag: Some(save_german_version_flag),
+        original_interior_color: Some(save_original_interior_color),
+        interior_color_flag: Some(save_interior_color_flag),
+        changed_interior_color: Some(save_changed_interior_color),
+        censorship_flag: Some(save_censorship_flag),
+        movie_camera_help: Some(save_movie_camera_help),
         mission_pack: Some(save_mission_pack),
         game_speed: Some(save_game_speed),
         frame_counter: Some(save_frame_counter),

@@ -42,6 +42,10 @@ function isWeatherTimer(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= 4_294_967_295;
 }
 
+function isUnsignedInteger(value: number, max: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= max;
+}
+
 const STAT_LIMITS = [
   { name: "saveWealth", max: 999_999_999 },
   { name: "saveDisplayedWealth", max: 999_999_999 },
@@ -98,6 +102,19 @@ const saveForcedWeather = Number(
 const saveWeatherTimer = Number(params.get("saveWeatherTimer") ?? "NaN");
 const saveGermanVersionFlag = Number(
   params.get("saveGermanVersionFlag") ?? "NaN",
+);
+const saveOriginalInteriorColor = Number(
+  params.get("saveOriginalInteriorColor") ?? "NaN",
+);
+const saveInteriorColorFlag = Number(
+  params.get("saveInteriorColorFlag") ?? "NaN",
+);
+const saveChangedInteriorColor = Number(
+  params.get("saveChangedInteriorColor") ?? "NaN",
+);
+const saveCensorshipFlag = Number(params.get("saveCensorshipFlag") ?? "NaN");
+const saveMovieCameraHelp = Number(
+  params.get("saveMovieCameraHelp") ?? "NaN",
 );
 const saveRiotMode = params.get("saveRiotMode") === "1";
 const saveTickTime = Number(params.get("saveTickTime") ?? "NaN");
@@ -256,6 +273,11 @@ async function applySlot(targetSlot: number): Promise<void> {
               saveForcedWeather,
               saveWeatherTimer,
               saveGermanVersionFlag,
+              saveOriginalInteriorColor,
+              saveInteriorColorFlag,
+              saveChangedInteriorColor,
+              saveCensorshipFlag,
+              saveMovieCameraHelp,
               saveRiotMode,
               saveTickTime,
               saveMissionPack,
@@ -337,6 +359,11 @@ async function loadSlots(): Promise<void> {
     !isWeatherId(saveCurrentWeather) ||
     !isWeatherTimer(saveWeatherTimer) ||
     ![0, 1].includes(saveGermanVersionFlag) ||
+    !isUnsignedInteger(saveOriginalInteriorColor, 4_294_967_295) ||
+    !isUnsignedInteger(saveInteriorColorFlag, 255) ||
+    !isUnsignedInteger(saveChangedInteriorColor, 4_294_967_295) ||
+    !isUnsignedInteger(saveCensorshipFlag, 255) ||
+    !isUnsignedInteger(saveMovieCameraHelp, 255) ||
     !Number.isInteger(saveMissionPack) ||
     saveMissionPack < 0 ||
     saveMissionPack > 255 ||
