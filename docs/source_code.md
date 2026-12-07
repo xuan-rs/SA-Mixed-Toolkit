@@ -15,3 +15,8 @@ Run the commands below from this directory.
 
 ## Notes
 - Language dictionaries must keep the same keys.
+- If you need to manage SA-Mixed-Toolkit's configuration, see `src-tauri/src/core/config.rs`.
+- If you need to retrieve or add more path information, see `src-tauri/src/core/env.rs`.
+- If you need to add more languages or complete language files for newly added features, see `language/*.json`; using an AI Agent is recommended.
+> Why use an AI Agent? Because the language files are very large and tedious to maintain.
+- If you need to add more features, see `src-tauri/src/core/game/`.
