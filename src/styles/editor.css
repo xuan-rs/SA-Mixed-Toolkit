@@ -658,7 +658,7 @@
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--accent-rgb), 0.38) transparent;
-  border-top: 1px solid var(--border);
+  border-top: none;
   background: transparent;
   opacity: 1;
   transition: max-height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
