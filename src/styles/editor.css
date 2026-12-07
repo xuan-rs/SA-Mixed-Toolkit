@@ -289,9 +289,9 @@
   width: 8px;
   height: 8px;
   border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
+  /* border-bottom 已移除，不再显示下拉箭头的分隔线 */
+  /* transition 已移除，避免悬停时出现动画效果 */
   transform: rotate(45deg);
-  transition: border-color 0.18s ease, transform 0.2s ease;
 }
 
 .editor__select:hover,
@@ -626,9 +626,9 @@
   width: 7px;
   height: 7px;
   border-right: 2px solid var(--text-faint);
-  border-bottom: 2px solid var(--text-faint);
+  /* border-bottom 已移除，不再显示分割线 */
+  /* transition 已移除，避免悬停时出现动画效果 */
   transform: translateY(-2px) rotate(45deg);
-  transition: border-color 0.18s ease, transform 0.2s ease;
 }
 
 .editor__group.is-open .editor__group-chevron {
