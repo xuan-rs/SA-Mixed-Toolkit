@@ -114,6 +114,18 @@
   transform: scaleX(1);
 }
 
+/* Disables the animated underline for fields marked without an underline. */
+.editor__field.editor__field--no-underline::after {
+  display: none;
+  content: none;
+  transition: none;
+}
+
+.editor__field.editor__field--no-underline:hover::after,
+.editor__field.editor__field--no-underline:focus-within::after {
+  transform: none;
+}
+
 .editor__field--flat-focus:hover,
 .editor__field--flat-focus:focus-within {
   box-shadow: none;
