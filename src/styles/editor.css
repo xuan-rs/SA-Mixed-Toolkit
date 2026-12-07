@@ -289,9 +289,9 @@
   width: 8px;
   height: 8px;
   border-right: 2px solid var(--text-muted);
-  /* border-bottom 已移除，不再显示下拉箭头的分隔线 */
-  /* transition 已移除，避免悬停时出现动画效果 */
+  border-bottom: 2px solid var(--text-muted);
   transform: rotate(45deg);
+  transition: border-color 0.18s ease, transform 0.2s ease;
 }
 
 .editor__select:hover,
@@ -626,9 +626,9 @@
   width: 7px;
   height: 7px;
   border-right: 2px solid var(--text-faint);
-  /* border-bottom 已移除，不再显示分割线 */
-  /* transition 已移除，避免悬停时出现动画效果 */
+  border-bottom: 2px solid var(--text-faint);
   transform: translateY(-2px) rotate(45deg);
+  transition: border-color 0.18s ease, transform 0.2s ease;
 }
 
 .editor__group.is-open .editor__group-chevron {
@@ -646,11 +646,11 @@
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--accent-rgb), 0.38) transparent;
-  /* border-top 已移除，不再在每个分组面板顶部绘制分隔线 */
+  border-top: 1px solid var(--border);
   background: transparent;
   opacity: 1;
   transition: max-height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 0.28s ease;
+    padding 0.28s ease, opacity 0.2s ease, border-color 0.28s ease;
 }
 
 .editor__group-panel::-webkit-scrollbar {
