@@ -372,6 +372,7 @@ export function setupEditor(): void {
     refreshFrameCounterPlaceholder();
     refreshVehicleCameraViewOptions();
     refreshOnFootCameraViewOptions();
+    refreshSaveDataFieldPlaceholders();
     updateTimeDisplay();
     updateWeatherOptionLabels();
     updateWeatherDisplay();
@@ -1110,6 +1111,18 @@ function refreshFrameCounterPlaceholder(): void {
   frameCounterInput.placeholder = t(
     frameCounterState === "failed" ? "load_failed" : "loading",
   );
+}
+
+function refreshSaveDataFieldPlaceholders(): void {
+  for (const field of SAVE_DATA_FIELDS) {
+    const fieldState = saveDataFieldStates[field.key];
+    if (fieldState.state === "ready" || !fieldState.input) {
+      continue;
+    }
+    fieldState.input.placeholder = t(
+      fieldState.state === "failed" ? "load_failed" : "loading",
+    );
+  }
 }
 
 function readFrameCounterInput(): number | null {
