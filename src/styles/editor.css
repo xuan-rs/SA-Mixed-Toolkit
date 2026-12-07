@@ -646,11 +646,11 @@
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--accent-rgb), 0.38) transparent;
-  border-top: 1px solid var(--border);
+  /* border-top 已移除，不再在每个分组面板顶部绘制分隔线 */
   background: transparent;
   opacity: 1;
   transition: max-height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 0.28s ease, opacity 0.2s ease, border-color 0.28s ease;
+    padding 0.28s ease;
 }
 
 .editor__group-panel::-webkit-scrollbar {
