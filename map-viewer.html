@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n-document-title="save.modify.modify_save.location.map_marker">地图标记</title>
+    <script type="module" src="/src/map-viewer.ts" defer></script>
+  </head>
+  <body class="map-viewer-body">
+    <main class="map-viewer">
+      <header class="map-viewer__header">
+        <div>
+          <h1
+            class="map-viewer__title"
+            data-i18n="save.modify.modify_save.location.map_marker"
+          >地图标记</h1>
+          <p
+            class="map-viewer__subtitle"
+            data-i18n="save.modify.modify_save.location.map_marker_subtitle"
+          >查看存档在地图上的位置</p>
+        </div>
+      </header>
+      <div class="map-viewer__canvas">
+        <img
+          id="map-viewer-image"
+          class="map-viewer__image"
+          src="/maps/san-andreas.png"
+          alt="GTA San Andreas map"
+          data-i18n-aria="save.modify.modify_save.location.map_marker"
+          draggable="false"
+        />
+      </div>
+    </main>
+  </body>
+</html>

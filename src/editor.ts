@@ -136,6 +136,7 @@ const WEATHER_KEYS = [
   "extracolours_2",
 ] as const;
 const SLOT_WINDOW_LABEL = "save-slot-picker";
+const MAP_VIEWER_WINDOW_LABEL = "save-map-viewer";
 
 type StatCommand =
   | "get_wealth"
@@ -1479,6 +1480,9 @@ function setupLocationControls(): void {
     "#current-position-y",
     "#current-position-z",
   ].map((selector) => document.querySelector<HTMLInputElement>(selector));
+  document
+    .querySelector<HTMLButtonElement>("#open-map-marker")
+    ?.addEventListener("click", () => void openMapViewerWindow());
   enhanceSelect(currentIslandSelect);
   enhanceSelect(currentInteriorIdSelect);
   setCurrentInteriorIdState(null, "loading");
@@ -2275,6 +2279,28 @@ function showEditorStatus(message: string, kind: EditorStatus): void {
   void status.offsetWidth;
   status.classList.add("is-visible", `editor__status--${kind}`);
   statusTimer = window.setTimeout(hideEditorStatus, 3000);
+}
+
+async function openMapViewerWindow(): Promise<void> {
+  try {
+    const existing = await WebviewWindow.getByLabel(MAP_VIEWER_WINDOW_LABEL);
+    if (existing) {
+      await existing.setFocus();
+      return;
+    }
+
+    new WebviewWindow(MAP_VIEWER_WINDOW_LABEL, {
+      url: `map-viewer.html?lang=${locale()}`,
+      title: t("save.modify.modify_save.location.map_marker"),
+      width: 860,
+      height: 900,
+      resizable: true,
+      center: true,
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    showEditorStatus(detail, "error");
+  }
 }
 
 async function openSlotWindow(

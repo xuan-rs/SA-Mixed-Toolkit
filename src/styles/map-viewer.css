@@ -1,0 +1,62 @@
+/* Map marker viewer window */
+
+html,
+body {
+  overflow: auto;
+}
+
+.map-viewer-body {
+  background: radial-gradient(
+      520px 320px at 100% 0%,
+      rgba(var(--accent-rgb), 0.08),
+      transparent 70%
+    ),
+    var(--bg);
+}
+
+.map-viewer {
+  min-height: 100vh;
+  padding: 20px;
+  animation: content-enter 0.24s ease both;
+}
+
+.map-viewer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.map-viewer__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.map-viewer__subtitle {
+  margin: 6px 0 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.map-viewer__canvas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.map-viewer__image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  user-select: none;
+  -webkit-user-drag: none;
+}

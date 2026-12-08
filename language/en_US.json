@@ -247,6 +247,9 @@
                         "id_18": "Lil Probe Inn; 24/7 shop (6); Atrium; Warehouse 2; Zip.",
                         "custom": "Enter a custom extended/mod interior ID. IDs 19–100 are typically extended interiors; values above 100 may be modded or invalid."
                     },
+                    "map_marker": "Map marker",
+                    "map_marker_open": "View map marker",
+                    "map_marker_subtitle": "View the save's position on the map",
                     "camera_coordinates": "Camera coordinates",
                     "invalid_coordinates": "Enter valid X, Y, and Z coordinates",
                     "x_axis": "X (East-West)",

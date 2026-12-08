@@ -15,6 +15,7 @@ export default defineConfig(() => ({
       input: {
         main: "index.html",
         slots: "slot-picker.html",
+        map: "map-viewer.html",
       },
     },
   },

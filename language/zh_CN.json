@@ -247,6 +247,9 @@
                         "id_18": "Lil Probe Inn、24/7便利店（6）、中庭、仓库2、ZIP服装店",
                         "custom": "扩展/模组室内 ID 可自定义输入；19–100 通常是扩展室内，超过 100 的值可能是模组值或无效值"
                     },
+                    "map_marker": "地图标记",
+                    "map_marker_open": "查看地图标记",
+                    "map_marker_subtitle": "查看存档在地图上的位置",
                     "camera_coordinates": "相机坐标",
                     "invalid_coordinates": "请输入有效的 X、Y 和 Z 坐标",
                     "x_axis": "X（东西）",
