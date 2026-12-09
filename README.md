@@ -14,6 +14,8 @@ A hybrid toolkit for GTA: San Andreas.
 
 - **Windows only**
 
+> No plans for cross-platform support
+
 ## Installer
 
 - [GitHub Release](https://github.com/xuan-rs/SA-Mixed-Toolkit/releases)
