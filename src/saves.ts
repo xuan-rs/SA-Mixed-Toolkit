@@ -32,7 +32,9 @@ let savesLoaded = false;
 let savesNeedRefresh = false;
 let savesLoadPromise: Promise<void> | null = null;
 let moveWindowOpening = false;
+let deleteWindowOpening = false;
 const SLOT_WINDOW_LABEL = "save-slot-picker";
+const DELETE_WINDOW_LABEL = "save-delete-picker";
 let errorHideTimer: number | undefined;
 let errorFadeTimer: number | undefined;
 let errorExitCleanup: (() => void) | undefined;
@@ -305,7 +307,7 @@ function createSaveItem(entry: SaveEntry, list: HTMLUListElement): HTMLLIElement
       void openTransferWindow("copy", entry.saveId),
     ),
     createActionButton(t("save.modify.delete"), "saves__action--delete", () =>
-      void deleteSave(entry),
+      void openDeleteWindow(entry),
     ),
   );
 
@@ -327,52 +329,39 @@ function createActionButton(
   return button;
 }
 
-async function deleteSave(entry: SaveEntry): Promise<void> {
+// Opens the batch delete window; selection and confirmation happen inside it.
+async function openDeleteWindow(entry: SaveEntry): Promise<void> {
+  if (deleteWindowOpening) {
+    return;
+  }
+
+  deleteWindowOpening = true;
+  setBackendError(null);
+
   try {
-    if (!(await confirmDeleteSave(entry))) {
-      return;
+    const existing = await WebviewWindow.getByLabel(DELETE_WINDOW_LABEL);
+    if (existing) {
+      await existing.close();
     }
 
-    setBackendError(null);
-    const result = await invoke<string>("delete_save", { saveId: entry.saveId });
-    if (result !== "Ok") {
-      setBackendError(tBackend(result));
-      return;
-    }
-
-    if (state.selected === entry.saveId) {
-      state.selected = null;
-    }
-    await loadSaves();
+    const query = new URLSearchParams({
+      saveId: String(entry.saveId),
+      lang: locale(),
+    });
+    new WebviewWindow(DELETE_WINDOW_LABEL, {
+      url: `delete-saves.html?${query.toString()}`,
+      title: t("save.modify.delete_window.title"),
+      width: 560,
+      height: 520,
+      resizable: true,
+      center: true,
+    });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     setBackendError(detail);
+  } finally {
+    deleteWindowOpening = false;
   }
-}
-
-function confirmDeleteSave(entry: SaveEntry): Promise<boolean> {
-  const dialog = document.querySelector<HTMLDialogElement>(
-    "#delete-confirm-dialog",
-  );
-  const title = dialog?.querySelector<HTMLElement>("#delete-confirm-title");
-  const message = dialog?.querySelector<HTMLElement>("#delete-confirm-message");
-
-  if (!dialog || !title || !message) {
-    throw new Error("Delete confirmation dialog is unavailable");
-  }
-
-  title.textContent = t("save.modify.delete_confirm_title");
-  message.textContent = t("save.modify.delete_confirm", { slot: entry.slot });
-  dialog.returnValue = "";
-
-  return new Promise((resolve) => {
-    dialog.addEventListener(
-      "close",
-      () => resolve(dialog.returnValue === "delete"),
-      { once: true },
-    );
-    dialog.showModal();
-  });
 }
 
 async function openTransferWindow(
@@ -404,8 +393,8 @@ async function openTransferWindow(
           ? t("save.modify.move_window_title")
           : t("save.modify.copy_window_title"),
       width: 560,
-      height: 430,
-      resizable: false,
+      height: mode === "copy" ? 520 : 430,
+      resizable: mode === "copy",
       center: true,
     });
   } catch (error) {

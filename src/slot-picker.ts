@@ -85,6 +85,7 @@ for (const stat of STAT_LIMITS) {
 const mode = params.get("mode") ?? "apply";
 const sourceSaveId = Number(params.get("sourceSaveId") ?? "-1");
 const isSourceMode = mode === "move" || mode === "copy";
+const isCopyMode = mode === "copy";
 const saveHour = clampNumber(Number(params.get("saveHour") ?? "0"), 0, 23);
 const saveMinute = clampNumber(Number(params.get("saveMinute") ?? "0"), 0, 59);
 const saveWeekday = clampNumber(Number(params.get("saveWeekday") ?? "1"), 1, 7);
@@ -137,9 +138,32 @@ const title = document.querySelector<HTMLElement>("#slot-window-title");
 const subtitle = document.querySelector<HTMLElement>("#slot-window-subtitle");
 const list = document.querySelector<HTMLElement>("#slot-window-list");
 const status = document.querySelector<HTMLElement>("#slot-window-status");
+const batchFooter = document.querySelector<HTMLElement>("#slot-window-batch");
+const batchCount = document.querySelector<HTMLElement>(
+  "#slot-window-batch-count",
+);
+const batchStart = document.querySelector<HTMLButtonElement>(
+  "#slot-window-batch-start",
+);
+const batchSelectAll = document.querySelector<HTMLButtonElement>(
+  "#slot-window-select-all",
+);
+const batchCopy = document.querySelector<HTMLButtonElement>("#slot-window-copy");
+const copyConfirmDialog = document.querySelector<HTMLDialogElement>(
+  "#slot-copy-confirm",
+);
+const copyConfirmTitle = document.querySelector<HTMLElement>(
+  "#slot-copy-confirm-title",
+);
+const copyConfirmMessage = document.querySelector<HTMLElement>(
+  "#slot-copy-confirm-message",
+);
 let statusTimer: number | undefined;
 let saving = false;
 let slotTitles: string[] = [];
+let selectedTargets = new Set<number>();
+let copyBatchMode = false;
+let pendingCopyConfirm = { count: 0, slots: "" };
 
 async function closeWindow(): Promise<void> {
   try {
@@ -214,9 +238,26 @@ function createSlotButton(index: number, slotTitle: string): HTMLButtonElement {
     button.dataset.current = "true";
     label.textContent = `${label.textContent}${t("save.modify.current_slot_suffix")}`;
   }
+  button.disabled = button.disabled || saving;
 
   button.append(number, label);
-  button.addEventListener("click", () => void applySlot(index));
+
+  if (isCopyMode && copyBatchMode) {
+    button.classList.add("slot-window__slot--copy");
+    const pressed = selectedTargets.has(index);
+    button.classList.toggle("is-selected", pressed);
+    button.setAttribute("aria-pressed", String(pressed));
+
+    const check = document.createElement("span");
+    check.className = "slot-window__slot-check";
+    check.setAttribute("aria-hidden", "true");
+    button.append(check);
+
+    button.addEventListener("click", () => toggleTarget(index));
+  } else {
+    button.addEventListener("click", () => void applySlot(index));
+  }
+
   return button;
 }
 
@@ -230,7 +271,227 @@ function renderSlots(titles: string[]): void {
   for (let index = 0; index < SLOT_COUNT; index += 1) {
     list.append(createSlotButton(index, titles[index] ?? ""));
   }
+
+  renderBatchFooter();
 }
+
+function copyTargets(): number[] {
+  const targets: number[] = [];
+  for (let index = 0; index < SLOT_COUNT; index += 1) {
+    if (isSourceMode && index === sourceSaveId) {
+      continue;
+    }
+    targets.push(index);
+  }
+  return targets;
+}
+
+function toggleTarget(index: number): void {
+  if (saving || !(isCopyMode && copyBatchMode)) {
+    return;
+  }
+  if (isSourceMode && index === sourceSaveId) {
+    return;
+  }
+
+  if (selectedTargets.has(index)) {
+    selectedTargets.delete(index);
+  } else {
+    selectedTargets.add(index);
+  }
+
+  renderSlots(slotTitles);
+}
+
+function allTargetsSelected(): boolean {
+  const targets = copyTargets();
+  return targets.length > 0 && targets.every((id) => selectedTargets.has(id));
+}
+
+function renderBatchStart(): void {
+  if (!batchStart) {
+    return;
+  }
+
+  batchStart.hidden = !isCopyMode;
+  batchStart.disabled = saving;
+  batchStart.textContent = copyBatchMode
+    ? t("save.modify.slot_picker.cancel_batch")
+    : t("save.modify.slot_picker.batch_select");
+}
+
+function renderBatchFooter(): void {
+  renderBatchStart();
+
+  if (!batchFooter) {
+    return;
+  }
+
+  const batchActive = isCopyMode && copyBatchMode;
+  batchFooter.hidden = !batchActive;
+  if (!batchActive) {
+    return;
+  }
+
+  const targets = copyTargets();
+  // Drop stale selections (e.g. source slot), keeping checked state consistent.
+  for (const id of [...selectedTargets]) {
+    if (!targets.includes(id)) {
+      selectedTargets.delete(id);
+    }
+  }
+
+  const count = selectedTargets.size;
+
+  if (batchCount) {
+    batchCount.textContent = t("save.modify.slot_picker.selected", { count });
+  }
+  if (batchCopy) {
+    batchCopy.disabled = saving || count === 0;
+  }
+  if (batchSelectAll) {
+    const allSelected = allTargetsSelected();
+    batchSelectAll.disabled = saving || targets.length === 0;
+    batchSelectAll.textContent = allSelected
+      ? t("save.modify.slot_picker.clear_all")
+      : t("save.modify.slot_picker.select_all");
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function renderCopyConfirmText(): void {
+  if (copyConfirmTitle) {
+    copyConfirmTitle.textContent = t(
+      "save.modify.slot_picker.copy_confirm_title",
+      { count: pendingCopyConfirm.count },
+    );
+  }
+  if (copyConfirmMessage) {
+    copyConfirmMessage.textContent = t(
+      "save.modify.slot_picker.copy_confirm_message",
+      pendingCopyConfirm,
+    );
+  }
+}
+
+function requestCopyBatch(): void {
+  if (saving || !(isCopyMode && copyBatchMode)) {
+    return;
+  }
+
+  if (selectedTargets.size === 0) {
+    showStatus(t("save.modify.slot_picker.copy_none"), "error");
+    return;
+  }
+
+  const chosen = [...selectedTargets].sort((a, b) => a - b);
+  const count = chosen.length;
+  const slots = chosen.map((id) => id + 1).join(", ");
+
+  if (!copyConfirmDialog || !copyConfirmTitle || !copyConfirmMessage) {
+    void applyCopyBatch(chosen);
+    return;
+  }
+
+  pendingCopyConfirm = { count, slots };
+  renderCopyConfirmText();
+  copyConfirmDialog.returnValue = "";
+
+  copyConfirmDialog.addEventListener(
+    "close",
+    () => {
+      if (copyConfirmDialog.returnValue === "confirm") {
+        void applyCopyBatch(chosen);
+      }
+    },
+    { once: true },
+  );
+  copyConfirmDialog.showModal();
+}
+
+async function applyCopyBatch(targets: number[]): Promise<void> {
+  if (saving || targets.length === 0) {
+    return;
+  }
+
+  saving = true;
+  hideStatus();
+  renderSlots(slotTitles);
+  setSlotButtonsDisabled(true);
+
+  let copiedCount = 0;
+  const failedTargets: number[] = [];
+  const failureMessages: string[] = [];
+
+  // Copy sequentially; each call replaces any existing target-slot contents.
+  for (const targetSlot of targets) {
+    try {
+      const result = await invoke<string>("copy_save", {
+        sourceSaveId,
+        targetSlot,
+      });
+      if (result !== "Ok") {
+        failedTargets.push(targetSlot);
+        failureMessages.push(tBackend(result));
+      } else {
+        copiedCount += 1;
+      }
+    } catch (error) {
+      failedTargets.push(targetSlot);
+      failureMessages.push(tBackend(errorMessage(error)));
+    }
+  }
+
+  if (copiedCount > 0) {
+    await emit(SAVES_CHANGED_EVENT);
+  }
+
+  if (failedTargets.length === 0) {
+    await closeWindow();
+    return;
+  }
+
+  saving = false;
+  selectedTargets = new Set(failedTargets);
+  renderSlots(slotTitles);
+  setSlotButtonsDisabled(false);
+
+  const firstError = failureMessages.find((message) => message) ?? "";
+  const base = t("save.modify.slot_picker.copy_partial", {
+    count: failedTargets.length,
+  });
+  showStatus(firstError ? `${base}：${firstError}` : base, "error");
+}
+
+batchStart?.addEventListener("click", () => {
+  if (saving || !isCopyMode) {
+    return;
+  }
+
+  copyBatchMode = !copyBatchMode;
+  if (!copyBatchMode) {
+    // Leaving batch mode keeps at most one selection.
+    const first = [...selectedTargets].sort((a, b) => a - b)[0];
+    selectedTargets = first === undefined ? new Set() : new Set([first]);
+  }
+
+  applyModeText();
+  renderSlots(slotTitles);
+});
+
+batchSelectAll?.addEventListener("click", () => {
+  if (allTargetsSelected()) {
+    selectedTargets.clear();
+  } else {
+    selectedTargets = new Set(copyTargets());
+  }
+  renderSlots(slotTitles);
+});
+
+batchCopy?.addEventListener("click", () => requestCopyBatch());
 
 function setSlotButtonsDisabled(disabled: boolean): void {
   for (const button of list?.querySelectorAll<HTMLButtonElement>(
@@ -399,7 +660,9 @@ function applyModeText(): void {
       title.textContent = t("save.modify.copy_window_title");
     }
     if (subtitle) {
-      subtitle.textContent = t("save.modify.slot_picker.copy_subtitle");
+      subtitle.textContent = copyBatchMode
+        ? t("save.modify.slot_picker.copy_batch_subtitle")
+        : t("save.modify.slot_picker.copy_subtitle");
     }
   }
 }
@@ -408,6 +671,10 @@ onLocaleChange(() => {
   applyModeText();
   renderSlots(slotTitles);
   setSlotButtonsDisabled(saving);
+  renderBatchFooter();
+  if (copyConfirmDialog?.open) {
+    renderCopyConfirmText();
+  }
 
   const placeholder = list?.querySelector<HTMLElement>(
     ".slot-window__status-text",

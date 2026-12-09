@@ -1,8 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main, slot picker, and map viewer windows",
-  "windows": ["main", "save-slot-picker", "save-map-viewer"],
+  "description": "Capability for the main, slot picker, delete picker, and map viewer windows",
+  "windows": [
+    "main",
+    "save-slot-picker",
+    "save-delete-picker",
+    "save-map-viewer"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-create",

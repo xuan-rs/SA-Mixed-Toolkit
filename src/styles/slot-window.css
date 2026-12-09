@@ -126,3 +126,161 @@ body {
   background: var(--danger-bg);
   color: var(--danger-text);
 }
+
+.slot-window__batch-start {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.slot-window__batch-start[hidden] {
+  display: none;
+}
+
+.slot-window__batch-start:hover:not(:disabled) {
+  background: var(--accent-soft);
+  box-shadow: 0 3px 10px rgba(var(--accent-rgb), 0.1);
+  transform: translateY(-1px);
+}
+
+.slot-window__batch-start:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.slot-window__batch-start:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.slot-window__batch-start:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.slot-window__slot {
+  position: relative;
+}
+
+.slot-window__slot.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.slot-window__slot-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.slot-window__slot-check::after {
+  position: absolute;
+  top: 1px;
+  left: 5px;
+  width: 5px;
+  height: 10px;
+  border: solid transparent;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+  transition: border-color 0.18s ease;
+}
+
+.slot-window__slot.is-selected .slot-window__slot-check {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.slot-window__slot.is-selected .slot-window__slot-check::after {
+  border-color: #ffffff;
+}
+
+.slot-window__slot:disabled .slot-window__slot-check {
+  opacity: 0.55;
+}
+
+.slot-window__batch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.slot-window__batch[hidden] {
+  display: none;
+}
+
+.slot-window__batch-count {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.slot-window__batch-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.slot-window__batch-button {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.slot-window__batch-button:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-hover);
+  color: var(--accent-strong);
+}
+
+.slot-window__batch-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.slot-window__batch-button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+
+.slot-window__batch-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.slot-window__batch-button--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.slot-window__batch-button--primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #ffffff;
+}

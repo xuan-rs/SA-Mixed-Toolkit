@@ -32,9 +32,10 @@ windows = { version = "0.62", features = [
 [profile.release]
 codegen-units = 1
 lto = true
-opt-level = 3
 panic = "abort"
+opt-level = "z"
 strip = true
+overflow-checks = false
 
 [profile.release-fast]
 inherits = "release"

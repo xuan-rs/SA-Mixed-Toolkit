@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n-document-title="save.modify.delete_window.title">删除存档</title>
+    <script type="module" src="/src/delete-saves.ts" defer></script>
+  </head>
+  <body class="delete-window-body">
+    <main class="delete-window">
+      <header class="delete-window__header">
+        <div>
+          <h1 class="delete-window__title" data-i18n="save.modify.delete_window.title">删除存档</h1>
+          <p class="delete-window__subtitle" data-i18n="save.modify.delete_window.subtitle">
+            勾选要删除的存档，确认后会移到回收站
+          </p>
+        </div>
+        <button
+          type="button"
+          id="delete-batch-start"
+          class="delete-window__batch-start"
+        ></button>
+      </header>
+      <div class="delete-window__toolbar">
+        <label class="delete-window__select-all">
+          <input type="checkbox" id="delete-select-all" />
+          <span id="delete-select-all-label" data-i18n="save.modify.delete_window.select_all">全选</span>
+        </label>
+        <span id="delete-selected-count" class="delete-window__count"></span>
+      </div>
+      <div id="delete-window-list" class="delete-window__list"></div>
+      <p
+        id="delete-window-status"
+        class="delete-window__status"
+        role="status"
+        hidden
+      ></p>
+      <footer class="delete-window__actions">
+        <button
+          type="button"
+          id="delete-cancel"
+          class="delete-window__button"
+          data-i18n="save.modify.delete_cancel"
+        >取消</button>
+        <button
+          type="button"
+          id="delete-confirm"
+          class="delete-window__button delete-window__button--delete"
+          data-i18n="save.modify.delete_window.delete_selected"
+        >删除所选</button>
+      </footer>
+    </main>
+
+    <dialog
+      id="delete-batch-confirm"
+      class="delete-confirm-dialog"
+      aria-labelledby="delete-batch-confirm-title"
+      aria-describedby="delete-batch-confirm-message"
+    >
+      <div class="delete-confirm-dialog__content">
+        <div class="delete-confirm-dialog__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="m19 6-1 14H6L5 6" />
+            <path d="M10 11v5M14 11v5" />
+          </svg>
+        </div>
+        <h2 id="delete-batch-confirm-title"></h2>
+        <p id="delete-batch-confirm-message"></p>
+        <form method="dialog" class="delete-confirm-dialog__actions">
+          <button
+            type="submit"
+            value="cancel"
+            class="delete-confirm-dialog__button"
+            data-i18n="save.modify.delete_cancel"
+            autofocus
+          >取消</button>
+          <button
+            type="submit"
+            value="delete"
+            class="delete-confirm-dialog__button delete-confirm-dialog__button--delete"
+            data-i18n="save.modify.delete_window.delete_selected"
+          >删除所选</button>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

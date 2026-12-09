@@ -14,8 +14,30 @@
           <h1 id="slot-window-title" class="slot-window__title" data-i18n="save.modify.slot_picker.title">选择保存槽位</h1>
           <p id="slot-window-subtitle" class="slot-window__subtitle" data-i18n="save.modify.slot_picker.subtitle">点击槽位会覆盖该槽位存档</p>
         </div>
+        <button
+          type="button"
+          id="slot-window-batch-start"
+          class="slot-window__batch-start"
+          hidden
+        ></button>
       </header>
       <div id="slot-window-list" class="slot-window__list"></div>
+      <footer id="slot-window-batch" class="slot-window__batch" hidden>
+        <span id="slot-window-batch-count" class="slot-window__batch-count"></span>
+        <div class="slot-window__batch-actions">
+          <button
+            type="button"
+            id="slot-window-select-all"
+            class="slot-window__batch-button"
+          ></button>
+          <button
+            type="button"
+            id="slot-window-copy"
+            class="slot-window__batch-button slot-window__batch-button--primary"
+            data-i18n="save.modify.slot_picker.copy_selected"
+          >复制到所选槽位</button>
+        </div>
+      </footer>
       <p
         id="slot-window-status"
         class="slot-window__status"
@@ -23,5 +45,32 @@
         hidden
       ></p>
     </main>
+
+    <dialog
+      id="slot-copy-confirm"
+      class="delete-confirm-dialog"
+      aria-labelledby="slot-copy-confirm-title"
+      aria-describedby="slot-copy-confirm-message"
+    >
+      <div class="delete-confirm-dialog__content">
+        <h2 id="slot-copy-confirm-title"></h2>
+        <p id="slot-copy-confirm-message"></p>
+        <form method="dialog" class="delete-confirm-dialog__actions">
+          <button
+            type="submit"
+            value="cancel"
+            class="delete-confirm-dialog__button"
+            data-i18n="save.modify.delete_cancel"
+            autofocus
+          >取消</button>
+          <button
+            type="submit"
+            value="confirm"
+            class="delete-confirm-dialog__button delete-confirm-dialog__button--delete"
+            data-i18n="save.modify.slot_picker.copy_selected"
+          >复制到所选槽位</button>
+        </form>
+      </div>
+    </dialog>
   </body>
 </html>
