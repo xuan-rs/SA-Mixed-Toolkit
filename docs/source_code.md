@@ -5,12 +5,14 @@ Run the commands below from this directory.
 ## Requirements
 - Node.js and npm
 - Rust toolchain
-- WebView2 Runtime and MSVC Build Tools on Windows
+- Windows: WebView2 Runtime and MSVC Build Tools
+- macOS: Xcode Command Line Tools
 
 ## Commands
 - Dev: `npm run tauri dev`
 - Frontend build: `npm run build`
-- NSIS installer: `npm run tauri build -- --bundles nsis`
+- Windows NSIS installer: `npm run tauri -- build --bundles nsis`
+- macOS app and DMG: `npm run tauri -- build --bundles app,dmg`
 - Rust tests: `cargo test --manifest-path src-tauri/Cargo.toml`
 
 ## Notes
