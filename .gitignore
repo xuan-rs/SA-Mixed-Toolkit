@@ -1,5 +1,6 @@
 target/
 Cargo.lock
+package-lock.json
 
 .vscode/*
 !.vscode/extensions.json
