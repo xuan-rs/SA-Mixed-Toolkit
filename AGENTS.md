@@ -21,7 +21,7 @@ A toolkit for GTA SA, built with Rust + Tauri 2 (Vue, TypeScript)
 
 ## About Building and Testing
 
-- The folder used for testing must be placed in `SA-Mixed-Toolkit/tests` at the repository root, instead of in `SA-Mixed-Toolkit/src-tauri/tests` or other paths.
+- The folder used for testing must be placed in `SA-Mixed-Toolkit/src-tauri/tests` at the repository root, instead of in `SA-Mixed-Toolkit/tests` or other paths.
 - Compile using `npm run tauri -- build --bundles nsis`.
   - Do not build MSI.
 - For cross-platform / multi-system testing, use **GitHub Actions**.
