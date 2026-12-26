@@ -1,14 +1,21 @@
 target/
 
+# IDE
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
+
+# Vim
+*~
+*.un~
+*.swp
+*.swo
+*.swn
 *.suo
-*.ntvs*
-*.njsproj
 *.sln
 *.sw?
+
+.netrwhist
 
 # Logs
 logs
@@ -18,6 +25,11 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+
+# Other ...
+*.ntvs*
+*.njsproj
 
 node_modules
 dist
