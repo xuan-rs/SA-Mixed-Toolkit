@@ -12,9 +12,8 @@ A hybrid toolkit for GTA: San Andreas.
 
 ## Platform Support
 
-- **Windows only**
-
-> No plans for cross-platform support
+- Windows
+- macOS (Apple Silicon and Intel)
 
 ## Installer
 

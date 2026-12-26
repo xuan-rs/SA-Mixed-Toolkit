@@ -33,12 +33,13 @@ fn save_slot(name: &str) -> Option<u32> {
 // Builds the save path for a zero-based internal save ID.
 // 根据从 0 开始的内部存档编号生成存档路径。
 pub fn get_save_path(id: &i8) -> String {
-    let gtasa_dir = env::gtasa_user_files();
-    format!(
-        "{}\\GTASAsf{}.b",
-        gtasa_dir.unwrap_or_default().display(),
-        id + 1
-    )
+    let Some(gtasa_dir) = env::gtasa_user_files() else {
+        return String::new();
+    };
+    gtasa_dir
+        .join(format!("GTASAsf{}.b", id + 1))
+        .to_string_lossy()
+        .into_owned()
 }
 
 // Returns the titles of all eight save slots, using empty strings for missing files.

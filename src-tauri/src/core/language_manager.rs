@@ -31,6 +31,59 @@ unsafe extern "system" {
     fn GetUserDefaultUILanguage() -> u16;
 }
 
+#[cfg(target_os = "macos")]
+mod macos_locale {
+    use std::ffi::{CStr, c_char, c_void};
+
+    type CFLocaleRef = *const c_void;
+    type CFStringRef = *const c_void;
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFLocaleCopyCurrent() -> CFLocaleRef;
+        fn CFLocaleGetIdentifier(locale: CFLocaleRef) -> CFStringRef;
+        fn CFStringGetCString(
+            string: CFStringRef,
+            buffer: *mut c_char,
+            buffer_size: isize,
+            encoding: u32,
+        ) -> bool;
+        fn CFRelease(value: *const c_void);
+    }
+
+    const UTF8_ENCODING: u32 = 0x0800_0100;
+
+    // Returns the locale identifier reported by the current macOS user locale.
+    // 返回 macOS 当前用户区域设置提供的语言标识符。
+    pub fn current_identifier() -> Option<String> {
+        unsafe {
+            let locale = CFLocaleCopyCurrent();
+            if locale.is_null() {
+                return None;
+            }
+
+            let identifier = CFLocaleGetIdentifier(locale);
+            let mut buffer = [0 as c_char; 128];
+            let result = if !identifier.is_null()
+                && CFStringGetCString(
+                    identifier,
+                    buffer.as_mut_ptr(),
+                    buffer.len() as isize,
+                    UTF8_ENCODING,
+                ) {
+                CStr::from_ptr(buffer.as_ptr())
+                    .to_str()
+                    .ok()
+                    .map(str::to_owned)
+            } else {
+                None
+            };
+            CFRelease(locale);
+            result
+        }
+    }
+}
+
 fn locale_from_lang_id(lang_id: u16) -> String {
     // Downgrade regional variants to the closest supported dictionary.
     let primary = lang_id & 0x00ff;
@@ -44,14 +97,37 @@ fn locale_from_lang_id(lang_id: u16) -> String {
     locale.to_string()
 }
 
-// Detects the closest supported dictionary for the Windows UI language.
-// 为 Windows 界面语言匹配最接近的受支持词典。
+#[cfg(any(target_os = "macos", test))]
+fn locale_from_identifier(identifier: &str) -> String {
+    let language = identifier
+        .split(['-', '_'])
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match language.as_str() {
+        "zh" => "zh_CN",
+        "en" => "en_US",
+        "es" => "es_ES",
+        "hi" => "hi_IN",
+        _ => SYSTEM_FALLBACK_LOCALE,
+    }
+    .to_string()
+}
+
+// Detects the closest supported dictionary for the current system UI language.
+// 根据当前系统界面语言匹配最接近的受支持词典。
 pub fn system_locale() -> String {
     #[cfg(windows)]
     {
         unsafe { locale_from_lang_id(GetUserDefaultUILanguage()) }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        macos_locale::current_identifier()
+            .map(|identifier| locale_from_identifier(&identifier))
+            .unwrap_or_else(|| SYSTEM_FALLBACK_LOCALE.to_string())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         SYSTEM_FALLBACK_LOCALE.to_string()
     }
@@ -124,6 +200,15 @@ mod tests {
         assert_eq!(locale_from_lang_id(0x0c0a), "es_ES");
         assert_eq!(locale_from_lang_id(0x0439), "hi_IN");
         assert_eq!(locale_from_lang_id(0x0407), SYSTEM_FALLBACK_LOCALE);
+    }
+
+    #[test]
+    fn maps_macos_locale_identifiers() {
+        assert_eq!(locale_from_identifier("zh-Hans_CN"), "zh_CN");
+        assert_eq!(locale_from_identifier("en_US"), "en_US");
+        assert_eq!(locale_from_identifier("es-ES"), "es_ES");
+        assert_eq!(locale_from_identifier("hi_IN"), "hi_IN");
+        assert_eq!(locale_from_identifier("fr_FR"), SYSTEM_FALLBACK_LOCALE);
     }
 
     #[test]
