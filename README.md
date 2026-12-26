@@ -18,6 +18,8 @@ A hybrid toolkit for GTA: San Andreas.
 ## Installer
 
 - [GitHub Release](https://github.com/xuan-rs/SA-Mixed-Toolkit/releases)
+  - Windows: NSIS installer
+  - macOS: app bundle / DMG
 
 > [!NOTE]
 > For source code, clone the repository using `git clone` or another method.
